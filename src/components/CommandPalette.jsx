@@ -58,6 +58,13 @@ export default function CommandPalette({
       run: () => onNavigate('topology'),
     },
     {
+      id: 'nav-protocols',
+      category: 'Navigation',
+      title: 'Go to Protocol Explorer (Wireshark & Hex Decoder)',
+      icon: <Terminal size={15} className="text-[#ff4d54]" />,
+      run: () => onNavigate('protocols'),
+    },
+    {
       id: 'nav-skills',
       category: 'Navigation',
       title: 'Go to Skills Radar & Capability Matrix',
