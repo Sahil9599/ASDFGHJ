@@ -12,7 +12,9 @@ import {
   CheckCircle2, 
   Search, 
   Code2,
-  ZoomIn
+  ZoomIn,
+  Play,
+  Pause
 } from 'lucide-react';
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -426,10 +428,16 @@ export default function ProtocolExplorer({ onSoundClick }) {
     setActivePacketIndex((prev) => (prev > 0 ? prev - 1 : activeProto.packets.length - 1));
   };
 
-  const handleReplay = () => {
+  const handlePlayPause = () => {
     runSound();
-    setActivePacketIndex(0);
-    setIsPlaying(true);
+    if (isPlaying) {
+      setIsPlaying(false);
+    } else {
+      if (activePacketIndex >= activeProto.packets.length - 1) {
+        setActivePacketIndex(0);
+      }
+      setIsPlaying(true);
+    }
   };
 
   const handleReset = () => {
@@ -1338,13 +1346,18 @@ export default function ProtocolExplorer({ onSoundClick }) {
               <ChevronLeft size={14} />
             </button>
 
-            {/* REPLAY button (Prominent Blue) */}
+            {/* PLAY / PAUSE button (Prominent Blue) */}
             <button
-              onClick={handleReplay}
+              onClick={handlePlayPause}
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#1e40af] hover:bg-[#1d4ed8] text-white font-bold text-[11px] transition-colors cursor-pointer shadow-sm"
+              title={isPlaying ? "Pause Packet Flow" : "Play Packet Flow"}
             >
-              <RotateCcw size={12} />
-              <span>REPLAY</span>
+              {isPlaying ? (
+                <Pause size={12} className="fill-white" />
+              ) : (
+                <Play size={12} className="fill-white" />
+              )}
+              <span>{isPlaying ? 'PAUSE' : 'PLAY'}</span>
             </button>
 
             {/* STEP button */}
