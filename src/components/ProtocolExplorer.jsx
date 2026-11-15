@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   RotateCcw, 
   ChevronLeft, 
@@ -6,31 +6,65 @@ import {
   Check, 
   ChevronDown, 
   Globe, 
-  Moon, 
-  Sun,
-  Activity,
-  Layers,
-  CheckCircle2
+  Activity, 
+  Layers, 
+  CheckCircle2, 
+  Search, 
+  Code2
 } from 'lucide-react';
 
 // ═════════════════════════════════════════════════════════════════════════════
-// ACCURATE PROTOCOLS DATA CATALOG (MATCHING EXACT SCREENSHOT FORMAT)
+// MATHEMATICAL 30° ISOMETRIC PROJECTION ENGINE
 // ═════════════════════════════════════════════════════════════════════════════
 
-const PROTOCOLS_LIST = [
+const COS30 = Math.cos(Math.PI / 6); // ~0.866025
+const SIN30 = 0.5;
+
+function createIsoProjector(originX, originY) {
+  return (u, v, z = 0) => [
+    originX + (u - v) * COS30,
+    originY + (u + v) * SIN30 - z,
+  ];
+}
+
+const ptsToPoly = (points) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 19 PRODUCTION NETWORKING PROTOCOLS DATA CATALOG
+// ═════════════════════════════════════════════════════════════════════════════
+
+const PROTOCOLS_DATABASE = [
   {
     id: 'http',
     name: 'HTTP',
     fullName: 'Hypertext Transfer Protocol',
     category: 'application',
-    steps: [
-      { id: 'req', title: 'CLIENT REQUEST', desc: 'Browser prepares the request', done: true },
-      { id: 'dns', title: 'DNS RESOLUTION', desc: "Finds the server's IP address", done: true },
-      { id: 'tcp', title: 'TCP CONNECTION', desc: 'Establishes a reliable link', done: true },
-      { id: 'ex', title: 'HTTP EXCHANGE', desc: 'Request and response messages', done: true },
-      { id: 'ren', title: 'PAGE RENDERING', desc: 'Browser displays the content', done: true },
-    ],
+    badge: 'LAYER 7 APPLICATION',
+    rfc: 'RFC 9110, RFC 9112',
     urlBadge: 'www.example.com',
+    layer: 'Application (Layer 7)',
+    port: '80',
+    transport: 'TCP',
+    activeNodes: ['client', 'router', 'dns', 'web'],
+    steps: [
+      { id: 'req', title: 'CLIENT REQUEST', desc: 'Browser prepares the request', packetIndex: 0 },
+      { id: 'dns', title: 'DNS RESOLUTION', desc: "Finds the server's IP address", packetIndex: 1 },
+      { id: 'tcp', title: 'TCP CONNECTION', desc: 'Establishes a reliable link', packetIndex: 4 },
+      { id: 'ex', title: 'HTTP EXCHANGE', desc: 'Request and response messages', packetIndex: 6 },
+      { id: 'ren', title: 'PAGE RENDERING', desc: 'Browser displays the content', packetIndex: 6 },
+    ],
+    overview: {
+      title: 'Hypertext Transfer Protocol',
+      description: 'HTTP is the foundational protocol of the World Wide Web. A client initiates a TCP connection and issues a structured plaintext request (GET, POST, HEAD) with header attributes, and the server replies with status codes, MIME headers, and response bodies.',
+      facts: [
+        { label: 'Layer', val: 'Application (Layer 7)' },
+        { label: 'Default Port', val: '80 (HTTPS: 443)' },
+        { label: 'Transport', val: 'TCP' },
+        { label: 'Data Format', val: 'Plaintext headers + MIME body' },
+        { label: 'Common Methods', val: 'GET, POST, PUT, DELETE, HEAD' },
+        { label: 'Defined In', val: 'RFC 9110, RFC 9112' },
+      ],
+    },
     lessonSummary: {
       status: 'LESSON COMPLETE',
       title: 'PAGE DELIVERED',
@@ -45,13 +79,13 @@ const PROTOCOLS_LIST = [
       ],
     },
     packets: [
-      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '8.8.8.8', proto: 'DNS', type: 'dns', info: 'Standard query A www.example.com', size: '75 B', fromNode: 'client', toNode: 'router' },
-      { no: 2, time: '0.012s', src: '8.8.8.8', dst: '192.168.1.10', proto: 'DNS', type: 'dns', info: 'Standard query response A 203.0.113.10', size: '91 B', fromNode: 'router', toNode: 'client' },
-      { no: 3, time: '0.024s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'TCP', type: 'tcp', info: '52344 → 80 [SYN] Seq=0', size: '66 B', fromNode: 'client', toNode: 'router' },
-      { no: 4, time: '0.041s', src: '203.0.113.10', dst: '192.168.1.10', proto: 'TCP', type: 'tcp', info: '80 → 52344 [SYN, ACK] Seq=0 Ack=1', size: '66 B', fromNode: 'router', toNode: 'client' },
-      { no: 5, time: '0.058s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'TCP', type: 'tcp', info: '52344 → 80 [ACK] Seq=1 Ack=1', size: '60 B', fromNode: 'client', toNode: 'router' },
-      { no: 6, time: '0.058s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'HTTP', type: 'req', info: 'GET / HTTP/1.1', size: '484 B', fromNode: 'client', toNode: 'router' },
-      { no: 7, time: '0.076s', src: '203.0.113.10', dst: '192.168.1.10', proto: 'HTTP', type: 'res', info: 'HTTP/1.1 200 OK (text/html), 9 segments', size: '12.8 KB', fromNode: 'router', toNode: 'client' },
+      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '8.8.8.8', proto: 'DNS', type: 'dns', info: 'Standard query A www.example.com', size: '75 B', from: 'client', to: 'dns', hex: '00 00 5e 00 53 10 08 00 45 00 00 3b 1a 2b 01 00' },
+      { no: 2, time: '0.012s', src: '8.8.8.8', dst: '192.168.1.10', proto: 'DNS', type: 'dns', info: 'Standard query response A 203.0.113.10', size: '91 B', from: 'dns', to: 'client', hex: '00 00 5e 00 53 01 08 00 45 00 00 4b 1a 2b 81 80' },
+      { no: 3, time: '0.024s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'TCP', type: 'tcp', info: '52344 → 80 [SYN] Seq=0', size: '66 B', from: 'client', to: 'web', hex: '45 00 00 3c 4f 12 40 00 40 06 cc 88 00 50 a0 02' },
+      { no: 4, time: '0.041s', src: '203.0.113.10', dst: '192.168.1.10', proto: 'TCP', type: 'tcp', info: '80 → 52344 [SYN, ACK] Seq=0 Ack=1', size: '66 B', from: 'web', to: 'client', hex: '45 00 00 3c 10 ae 40 00 38 06 00 50 cc 88 a0 12' },
+      { no: 5, time: '0.058s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'TCP', type: 'tcp', info: '52344 → 80 [ACK] Seq=1 Ack=1', size: '60 B', from: 'client', to: 'web', hex: '45 00 00 28 4f 13 40 00 40 06 cc 88 00 50 50 10' },
+      { no: 6, time: '0.058s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'HTTP', type: 'req', info: 'GET / HTTP/1.1', size: '484 B', from: 'client', to: 'web', hex: '47 45 54 20 2f 20 48 54 54 50 2f 31 2e 31 0d 0a' },
+      { no: 7, time: '0.076s', src: '203.0.113.10', dst: '192.168.1.10', proto: 'HTTP', type: 'res', info: 'HTTP/1.1 200 OK (text/html), 9 segments', size: '12.8 KB', from: 'web', to: 'client', hex: '48 54 54 50 2f 31 2e 31 20 32 30 30 20 4f 4b 0d' },
     ],
   },
   {
@@ -59,34 +93,50 @@ const PROTOCOLS_LIST = [
     name: 'HTTPS',
     fullName: 'HTTP Secure (TLS 1.3)',
     category: 'security',
-    steps: [
-      { id: 'dns', title: 'DNS RESOLUTION', desc: 'Look up IP for domain', done: true },
-      { id: 'tcp', title: 'TCP HANDSHAKE', desc: 'SYN, SYN-ACK, ACK connect', done: true },
-      { id: 'tls', title: 'TLS 1.3 HANDSHAKE', desc: 'Key exchange & cert verification', done: true },
-      { id: 'enc', title: 'ENCRYPTED DATA', desc: 'AES-256-GCM symmetric stream', done: true },
-    ],
+    badge: 'LAYER 7 ENCRYPTED',
+    rfc: 'RFC 2818, RFC 8446',
     urlBadge: 'https://sahil-defense.com',
+    layer: 'Application / Security',
+    port: '443',
+    transport: 'TCP + TLS 1.3',
+    activeNodes: ['client', 'router', 'dns', 'web'],
+    steps: [
+      { id: 'dns', title: 'DNS RESOLUTION', desc: 'Finds the server IP address', packetIndex: 1 },
+      { id: 'tcp', title: 'TCP HANDSHAKE', desc: 'Establishes port 443 stream', packetIndex: 4 },
+      { id: 'tls', title: 'TLS 1.3 NEGOTIATION', desc: 'Key exchange & cert verify', packetIndex: 6 },
+      { id: 'app', title: 'ENCRYPTED DATA', desc: 'AES-256-GCM symmetric payload', packetIndex: 6 },
+    ],
+    overview: {
+      title: 'HTTP over TLS 1.3',
+      description: 'HTTPS wraps standard HTTP traffic inside a TLS 1.3 cryptographic tunnel. It guarantees confidentiality, integrity, and server authentication through asymmetric X.509 PKI certificates and ephemeral elliptic curve Diffie-Hellman key exchange.',
+      facts: [
+        { label: 'Layer', val: 'Security / Transport Layer Security' },
+        { label: 'Port', val: '443' },
+        { label: 'Cipher Suite', val: 'TLS_AES_256_GCM_SHA384' },
+        { label: 'Handshake Time', val: '1-RTT' },
+        { label: 'Forward Secrecy', val: 'PFS via ECDHE X25519' },
+      ],
+    },
     lessonSummary: {
       status: 'LESSON COMPLETE',
-      title: 'SECURE SESSION ESTABLISHED',
-      subtitle: 'Zero-Eavesdropping Tunnel',
-      description:
-        'With TLS 1.3, key exchange and certificate verification happen in a single round trip (1-RTT). All application data is protected by authenticated encryption with perfect forward secrecy.',
+      title: 'ZERO-KNOWLEDGE TUNNEL ACTIVE',
+      subtitle: 'Authenticated & Encrypted',
+      description: 'TLS 1.3 finished in a single round trip (1-RTT). All subsequent GET requests and HTML responses are encrypted with AES-256-GCM, preventing snooping or ISP injection.',
       metrics: [
         { label: 'CIPHER SUITE', val: 'TLS_AES_256_GCM_SHA384' },
-        { label: 'KEY SHARE', val: 'ECDHE X25519 (256-bit)' },
-        { label: 'TOTAL TIME', val: '0.118 s' },
-        { label: 'SECURITY', val: 'PFS & Tamper-Proof' },
+        { label: 'KEY EXCHANGE', val: 'X25519 (256-bit ECDH)' },
+        { label: 'ROUND TRIPS', val: '3 (DNS, TCP, TLS)' },
+        { label: 'SECURITY STATUS', val: 'Zero Vulnerabilities' },
       ],
     },
     packets: [
-      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '8.8.8.8', proto: 'DNS', type: 'dns', info: 'Standard query A sahil-defense.com', size: '74 B', fromNode: 'client', toNode: 'router' },
-      { no: 2, time: '0.012s', src: '8.8.8.8', dst: '192.168.1.10', proto: 'DNS', type: 'dns', info: 'Standard query response A 203.0.113.44', size: '90 B', fromNode: 'router', toNode: 'client' },
-      { no: 3, time: '0.024s', src: '192.168.1.10', dst: '203.0.113.44', proto: 'TCP', type: 'tcp', info: '54100 → 443 [SYN] Seq=0', size: '66 B', fromNode: 'client', toNode: 'router' },
-      { no: 4, time: '0.041s', src: '203.0.113.44', dst: '192.168.1.10', proto: 'TCP', type: 'tcp', info: '443 → 54100 [SYN, ACK] Seq=0 Ack=1', size: '66 B', fromNode: 'router', toNode: 'client' },
-      { no: 5, time: '0.058s', src: '192.168.1.10', dst: '203.0.113.44', proto: 'TLSv1.3', type: 'req', info: 'Client Hello (SNI=sahil-defense.com, X25519)', size: '512 B', fromNode: 'client', toNode: 'router' },
-      { no: 6, time: '0.082s', src: '203.0.113.44', dst: '192.168.1.10', proto: 'TLSv1.3', type: 'res', info: 'Server Hello, Encrypted Extensions, Certificate, Finished', size: '1.4 KB', fromNode: 'router', toNode: 'client' },
-      { no: 7, time: '0.099s', src: '192.168.1.10', dst: '203.0.113.44', proto: 'TLSv1.3', type: 'req', info: 'Application Data (Encrypted HTTP/2 Session)', size: '128 B', fromNode: 'client', toNode: 'router' },
+      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '8.8.8.8', proto: 'DNS', type: 'dns', info: 'Standard query A sahil-defense.com', size: '74 B', from: 'client', to: 'dns', hex: '1a 2b 01 00 00 01 00 00 0d 73 61 68 69 6c 03 63' },
+      { no: 2, time: '0.012s', src: '8.8.8.8', dst: '192.168.1.10', proto: 'DNS', type: 'dns', info: 'Standard query response A 203.0.113.44', size: '90 B', from: 'dns', to: 'client', hex: '1a 2b 81 80 00 01 00 01 00 00 01 2c cb 00 71 2c' },
+      { no: 3, time: '0.024s', src: '192.168.1.10', dst: '203.0.113.44', proto: 'TCP', type: 'tcp', info: '54100 → 443 [SYN] Seq=0', size: '66 B', from: 'client', to: 'web', hex: '45 00 00 3c 32 1a 40 00 40 06 d3 54 01 bb a0 02' },
+      { no: 4, time: '0.041s', src: '203.0.113.44', dst: '192.168.1.10', proto: 'TCP', type: 'tcp', info: '443 → 54100 [SYN, ACK] Seq=0 Ack=1', size: '66 B', from: 'web', to: 'client', hex: '45 00 00 3c 88 f1 40 00 38 06 01 bb d3 54 a0 12' },
+      { no: 5, time: '0.058s', src: '192.168.1.10', dst: '203.0.113.44', proto: 'TLSv1.3', type: 'req', info: 'Client Hello (SNI=sahil-defense.com, X25519)', size: '512 B', from: 'client', to: 'web', hex: '16 03 01 01 fc 01 00 01 f8 03 03 a1 b2 c3 d4 e5' },
+      { no: 6, time: '0.082s', src: '203.0.113.44', dst: '192.168.1.10', proto: 'TLSv1.3', type: 'res', info: 'Server Hello, Certificate, Finished', size: '1.4 KB', from: 'web', to: 'client', hex: '16 03 03 00 7a 02 00 00 76 03 03 d4 e5 f6 a1 b2' },
+      { no: 7, time: '0.099s', src: '192.168.1.10', dst: '203.0.113.44', proto: 'TLSv1.3', type: 'req', info: 'Application Data (Encrypted HTTP/2 Session)', size: '128 B', from: 'client', to: 'web', hex: '17 03 03 00 42 71 a2 b3 c4 d5 e6 f7 08 19 2a 3b' },
     ],
   },
   {
@@ -94,32 +144,47 @@ const PROTOCOLS_LIST = [
     name: 'WebSocket',
     fullName: 'Two-way web messaging',
     category: 'application',
-    steps: [
-      { id: 'tcp', title: 'TCP CONNECTION', desc: 'Port 80/443 handshake', done: true },
-      { id: 'upg', title: 'UPGRADE HANDSHAKE', desc: '101 Switching Protocols', done: true },
-      { id: 'msg', title: 'BI-DIRECTIONAL FRAMING', desc: 'Full duplex text/binary', done: true },
-    ],
+    badge: 'LAYER 7 DUPLEX',
+    rfc: 'RFC 6455',
     urlBadge: 'wss://stream.example.com',
+    layer: 'Application (Layer 7)',
+    port: '443',
+    transport: 'TCP',
+    activeNodes: ['client', 'router', 'web'],
+    steps: [
+      { id: 'tcp', title: 'TCP CONNECTION', desc: 'Port 443 handshake', packetIndex: 1 },
+      { id: 'upg', title: 'UPGRADE HANDSHAKE', desc: '101 Switching Protocols', packetIndex: 3 },
+      { id: 'msg', title: 'BI-DIRECTIONAL FRAMING', desc: 'Full duplex text/binary', packetIndex: 5 },
+    ],
+    overview: {
+      title: 'WebSocket Protocol',
+      description: 'WebSocket provides persistent, bidirectional, full-duplex communication over a single TCP socket. It initiates via an HTTP/1.1 Upgrade request and switches to low-overhead 2-byte framing without repetitive HTTP headers.',
+      facts: [
+        { label: 'Layer', val: 'Application' },
+        { label: 'Framing Overhead', val: '2 to 10 bytes per frame' },
+        { label: 'Handshake Status', val: '101 Switching Protocols' },
+        { label: 'Channel Type', val: 'Full Duplex' },
+      ],
+    },
     lessonSummary: {
       status: 'LESSON COMPLETE',
-      title: 'FULL-DUPLEX SOCKET OPEN',
-      subtitle: 'Persistent bidirectional channel',
-      description:
-        'A single HTTP upgrade request converts the existing TCP connection into a persistent WebSocket channel. Server and client can push events simultaneously with 2-byte frame overhead.',
+      title: 'PERSISTENT SOCKET STREAM',
+      subtitle: 'Low Latency Realtime Push',
+      description: 'A single HTTP upgrade transformed the TCP pipe into a live socket stream. Both client and server push asynchronous data frames with sub-millisecond overhead.',
       metrics: [
-        { label: 'FRAME OVERHEAD', val: '2 to 10 bytes' },
-        { label: 'LATENCY', val: '< 2 ms per frame' },
-        { label: 'CHANNEL', val: 'Full Duplex' },
-        { label: 'PROTOCOL', val: 'RFC 6455' },
+        { label: 'FRAME OVERHEAD', val: '2 bytes' },
+        { label: 'ROUND TRIPS', val: '2 (TCP, Upgrade)' },
+        { label: 'PING-PONG', val: 'Heartbeat Supported' },
+        { label: 'FRAME TYPE', val: 'Opcode 0x1 (Text UTF-8)' },
       ],
     },
     packets: [
-      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '203.0.113.88', proto: 'TCP', type: 'tcp', info: '58200 → 443 [SYN] Seq=0', size: '66 B', fromNode: 'client', toNode: 'router' },
-      { no: 2, time: '0.016s', src: '203.0.113.88', dst: '192.168.1.10', proto: 'TCP', type: 'tcp', info: '443 → 58200 [SYN, ACK] Seq=0 Ack=1', size: '66 B', fromNode: 'router', toNode: 'client' },
-      { no: 3, time: '0.032s', src: '192.168.1.10', dst: '203.0.113.88', proto: 'HTTP', type: 'req', info: 'GET /chat HTTP/1.1 (Upgrade: websocket)', size: '342 B', fromNode: 'client', toNode: 'router' },
-      { no: 4, time: '0.052s', src: '203.0.113.88', dst: '192.168.1.10', proto: 'HTTP', type: 'res', info: 'HTTP/1.1 101 Switching Protocols', size: '210 B', fromNode: 'router', toNode: 'client' },
-      { no: 5, time: '0.068s', src: '192.168.1.10', dst: '203.0.113.88', proto: 'WebSocket', type: 'req', info: 'Text Frame (Masked): {"event":"ping"}', size: '48 B', fromNode: 'client', toNode: 'router' },
-      { no: 6, time: '0.084s', src: '203.0.113.88', dst: '192.168.1.10', proto: 'WebSocket', type: 'res', info: 'Text Frame: {"event":"pong","latency":16}', size: '52 B', fromNode: 'router', toNode: 'client' },
+      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '203.0.113.88', proto: 'TCP', type: 'tcp', info: '58200 → 443 [SYN] Seq=0', size: '66 B', from: 'client', to: 'web', hex: '45 00 00 3c 11 22 40 00 40 06 e3 58 01 bb a0 02' },
+      { no: 2, time: '0.016s', src: '203.0.113.88', dst: '192.168.1.10', proto: 'TCP', type: 'tcp', info: '443 → 58200 [SYN, ACK] Seq=0 Ack=1', size: '66 B', from: 'web', to: 'client', hex: '45 00 00 3c 33 44 40 00 38 06 01 bb e3 58 a0 12' },
+      { no: 3, time: '0.032s', src: '192.168.1.10', dst: '203.0.113.88', proto: 'HTTP', type: 'req', info: 'GET /chat HTTP/1.1 (Upgrade: websocket)', size: '342 B', from: 'client', to: 'web', hex: '47 45 54 20 2f 63 68 61 74 20 48 54 54 50 2f 31' },
+      { no: 4, time: '0.052s', src: '203.0.113.88', dst: '192.168.1.10', proto: 'HTTP', type: 'res', info: 'HTTP/1.1 101 Switching Protocols', size: '210 B', from: 'web', to: 'client', hex: '48 54 54 50 2f 31 2e 31 20 31 30 31 20 53 77 69' },
+      { no: 5, time: '0.068s', src: '192.168.1.10', dst: '203.0.113.88', proto: 'WebSocket', type: 'req', info: 'Text Frame (Masked): {"event":"ping"}', size: '48 B', from: 'client', to: 'web', hex: '81 8f 3a 4b 5c 6d 7e 8f 90 a1 b2 c3 d4 e5 f6 a1' },
+      { no: 6, time: '0.084s', src: '203.0.113.88', dst: '192.168.1.10', proto: 'WebSocket', type: 'res', info: 'Text Frame: {"event":"pong","latency":16}', size: '52 B', from: 'web', to: 'client', hex: '81 12 7b 22 65 76 65 6e 74 22 3a 22 70 6f 6e 67' },
     ],
   },
   {
@@ -127,29 +192,44 @@ const PROTOCOLS_LIST = [
     name: 'TCP',
     fullName: 'Transmission Control Protocol',
     category: 'core',
-    steps: [
-      { id: 'syn', title: 'SYN TRANSMISSION', desc: 'Client announces Initial Seq (ISN)', done: true },
-      { id: 'synack', title: 'SYN-ACK RESPONSE', desc: 'Server acknowledges and sends SYN', done: true },
-      { id: 'ack', title: 'ACK CONFIRMATION', desc: 'Two-way sequence sync established', done: true },
-    ],
+    badge: 'LAYER 4 TRANSPORT',
+    rfc: 'RFC 793, RFC 7323',
     urlBadge: 'tcp://192.168.1.1:52344',
+    layer: 'Transport (Layer 4)',
+    port: 'Any Port',
+    transport: 'TCP',
+    activeNodes: ['client', 'router', 'web'],
+    steps: [
+      { id: 'syn', title: 'SYN TRANSMISSION', desc: 'Client announces Initial Seq (ISN)', packetIndex: 0 },
+      { id: 'synack', title: 'SYN-ACK RESPONSE', desc: 'Server acknowledges and sends SYN', packetIndex: 1 },
+      { id: 'ack', title: 'ACK CONFIRMATION', desc: 'Two-way sequence sync established', packetIndex: 2 },
+    ],
+    overview: {
+      title: 'Transmission Control Protocol',
+      description: 'TCP is the reliable transport workhorse of IP networks. It provides guaranteed in-order delivery, retransmissions on packet loss, sliding-window flow control, and slow-start congestion management.',
+      facts: [
+        { label: 'Layer', val: 'Transport (Layer 4)' },
+        { label: 'Header Size', val: '20 to 60 bytes' },
+        { label: 'Handshake Mechanism', val: '3-Way (SYN, SYN-ACK, ACK)' },
+        { label: 'Reliability', val: 'Checksums + Cumulative ACKs' },
+      ],
+    },
     lessonSummary: {
       status: 'LESSON COMPLETE',
       title: '3-WAY HANDSHAKE SYNCHRONIZED',
-      subtitle: 'Guaranteed In-Order Transport',
-      description:
-        'TCP guarantees reliable delivery, flow control via sliding window, and congestion management. Both endpoints agree on 32-bit sequence numbers before transmitting data.',
+      subtitle: 'Connection Established',
+      description: 'Sequence and acknowledgement numbers are aligned between host and server. Both sides now have confirmed buffers and window sizes ready for full-duplex byte stream flow.',
       metrics: [
-        { label: 'HANDSHAKE RTT', val: '1.5 Round Trips' },
+        { label: 'HANDSHAKE RTT', val: '1.5 RTT' },
         { label: 'WINDOW SIZE', val: '64,240 bytes' },
-        { label: 'MSS (MAX SEGMENT)', val: '1,460 bytes' },
-        { label: 'FLAGS', val: 'SYN, ACK, PSH, FIN, RST' },
+        { label: 'MSS', val: '1,460 bytes' },
+        { label: 'STATUS', val: 'ESTABLISHED' },
       ],
     },
     packets: [
-      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'TCP', type: 'tcp', info: '52344 → 80 [SYN] Seq=0 Win=64240 MSS=1460', size: '66 B', fromNode: 'client', toNode: 'router' },
-      { no: 2, time: '0.017s', src: '203.0.113.10', dst: '192.168.1.10', proto: 'TCP', type: 'tcp', info: '80 → 52344 [SYN, ACK] Seq=0 Ack=1 Win=65535', size: '66 B', fromNode: 'router', toNode: 'client' },
-      { no: 3, time: '0.034s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'TCP', type: 'tcp', info: '52344 → 80 [ACK] Seq=1 Ack=1 Win=64240', size: '60 B', fromNode: 'client', toNode: 'router' },
+      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'TCP', type: 'tcp', info: '52344 → 80 [SYN] Seq=0 Win=64240 MSS=1460', size: '66 B', from: 'client', to: 'web', hex: '45 00 00 3c 4f 12 40 00 40 06 cc 88 00 50 a0 02' },
+      { no: 2, time: '0.017s', src: '203.0.113.10', dst: '192.168.1.10', proto: 'TCP', type: 'tcp', info: '80 → 52344 [SYN, ACK] Seq=0 Ack=1 Win=65535', size: '66 B', from: 'web', to: 'client', hex: '45 00 00 3c 10 ae 40 00 38 06 00 50 cc 88 a0 12' },
+      { no: 3, time: '0.034s', src: '192.168.1.10', dst: '203.0.113.10', proto: 'TCP', type: 'tcp', info: '52344 → 80 [ACK] Seq=1 Ack=1 Win=64240', size: '60 B', from: 'client', to: 'web', hex: '45 00 00 28 4f 13 40 00 40 06 cc 88 00 50 50 10' },
     ],
   },
   {
@@ -157,52 +237,169 @@ const PROTOCOLS_LIST = [
     name: 'UDP',
     fullName: 'User Datagram Protocol',
     category: 'core',
-    steps: [
-      { id: 'send', title: 'FIRE AND FORGET', desc: 'No handshake or connection state', done: true },
-      { id: 'recv', title: 'DIRECT DELIVERY', desc: 'Minimal 8-byte header overhead', done: true },
-    ],
+    badge: 'LAYER 4 CONNECTIONLESS',
+    rfc: 'RFC 768',
     urlBadge: 'udp://8.8.8.8:53',
+    layer: 'Transport (Layer 4)',
+    port: 'Any Port',
+    transport: 'UDP',
+    activeNodes: ['client', 'router', 'dns'],
+    steps: [
+      { id: 'send', title: 'FIRE AND FORGET', desc: 'No handshake or connection state', packetIndex: 0 },
+      { id: 'recv', title: 'DIRECT DELIVERY', desc: 'Minimal 8-byte header overhead', packetIndex: 1 },
+    ],
+    overview: {
+      title: 'User Datagram Protocol',
+      description: 'UDP is a connectionless, lightweight transport protocol. Without handshakes, acknowledgments, or flow control, it sends packets immediately with an 8-byte header, making it optimal for DNS, audio/video streaming, and gaming.',
+      facts: [
+        { label: 'Layer', val: 'Transport (Layer 4)' },
+        { label: 'Header Size', val: '8 bytes fixed' },
+        { label: 'State', val: 'Stateless / Connectionless' },
+        { label: 'Protocol ID', val: '17' },
+      ],
+    },
     lessonSummary: {
       status: 'LESSON COMPLETE',
-      title: 'LIGHTWEIGHT DATAGRAM SENT',
-      subtitle: 'Zero Handshake Overhead',
-      description:
-        'UDP provides lightweight, connectionless transport with only 8 bytes of header. Ideal for real-time video, gaming, DNS, and VoIP where low latency beats retransmissions.',
+      title: 'ZERO-OVERHEAD DATAGRAM DISPATCH',
+      subtitle: 'Immediate best-effort delivery',
+      description: 'Sent in 0-RTT without connection state. Packets travel with maximum throughput and minimum latency.',
       metrics: [
-        { label: 'HEADER SIZE', val: '8 bytes' },
-        { label: 'CONNECTION OVERHEAD', val: '0 RTT' },
-        { label: 'ORDERING', val: 'Best-effort' },
-        { label: 'PROTOCOL NUMBER', val: '17' },
+        { label: 'HEADER OVERHEAD', val: '8 bytes' },
+        { label: 'HANDSHAKE RTT', val: '0 RTT' },
+        { label: 'FLOW CONTROL', val: 'None (Application handled)' },
+        { label: 'EFFICIENCY', val: '99.2%' },
       ],
     },
     packets: [
-      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '8.8.8.8', proto: 'UDP', type: 'dns', info: 'Src Port: 53142  Dst Port: 53  Len: 38', size: '46 B', fromNode: 'client', toNode: 'router' },
-      { no: 2, time: '0.012s', src: '8.8.8.8', dst: '192.168.1.10', proto: 'UDP', type: 'dns', info: 'Src Port: 53  Dst Port: 53142  Len: 54', size: '62 B', fromNode: 'router', toNode: 'client' },
+      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '8.8.8.8', proto: 'UDP', type: 'dns', info: 'Src Port: 53142  Dst Port: 53  Len: 38', size: '46 B', from: 'client', to: 'dns', hex: 'cf 36 00 35 00 26 a4 19 1a 2b 01 00 00 01 00 00' },
+      { no: 2, time: '0.012s', src: '8.8.8.8', dst: '192.168.1.10', proto: 'UDP', type: 'dns', info: 'Src Port: 53  Dst Port: 53142  Len: 54', size: '62 B', from: 'dns', to: 'client', hex: '00 35 cf 36 00 36 82 11 1a 2b 81 80 00 01 00 01' },
     ],
   },
-  { id: 'webrtc', name: 'WebRTC', fullName: 'Browser video calls', category: 'application', steps: [{ id: 's1', title: 'SDP SIGNALING', desc: 'Peer discovery', done: true }], urlBadge: 'webrtc://peer-connection', lessonSummary: { status: 'LESSON COMPLETE', title: 'PEER MESH ESTABLISHED', subtitle: 'P2P Realtime Media', description: 'Browser creates peer-to-peer audio/video stream using STUN/TURN ICE candidates and SRTP encryption.', metrics: [{ label: 'TRANSPORT', val: 'UDP / SRTP' }, { label: 'LATENCY', val: '< 50 ms' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '198.51.100.5', proto: 'STUN', type: 'req', info: 'Binding Request', size: '84 B', fromNode: 'client', toNode: 'router' }, { no: 2, time: '0.014s', src: '198.51.100.5', dst: '192.168.1.10', proto: 'STUN', type: 'res', info: 'Binding Response: XOR-MAPPED-ADDRESS', size: '96 B', fromNode: 'router', toNode: 'client' }] },
-  { id: 'sip', name: 'SIP', fullName: 'Internet phone calls', category: 'application', steps: [{ id: 's1', title: 'SIP INVITE', desc: 'Call session initiation', done: true }], urlBadge: 'sip:user@gateway.local', lessonSummary: { status: 'LESSON COMPLETE', title: 'VOIP CALL CONNECTED', subtitle: 'Session Setup', description: 'Session Initiation Protocol negotiates audio codec and endpoints before handing off to RTP streams.', metrics: [{ label: 'PORT', val: '5060' }, { label: 'TRANSPORT', val: 'UDP / TCP' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '192.168.1.1', proto: 'SIP', type: 'req', info: 'INVITE sip:alice@voip.local SIP/2.0', size: '640 B', fromNode: 'client', toNode: 'router' }, { no: 2, time: '0.018s', src: '192.168.1.1', dst: '192.168.1.10', proto: 'SIP', type: 'res', info: 'SIP/2.0 200 OK', size: '520 B', fromNode: 'router', toNode: 'client' }] },
-  { id: 'rtsp', name: 'RTSP', fullName: 'IP camera streams', category: 'application', steps: [{ id: 's1', title: 'DESCRIBE & SETUP', desc: 'Stream negotiation', done: true }], urlBadge: 'rtsp://cam01.local:554/live', lessonSummary: { status: 'LESSON COMPLETE', title: 'RTSP STREAM ACTIVE', subtitle: 'Real-Time Streaming', description: 'Controls multimedia stream delivery (PLAY, PAUSE, SETUP) with media transported via RTP.', metrics: [{ label: 'PORT', val: '554' }, { label: 'CODEC', val: 'H.264 / AAC' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '192.168.1.200', proto: 'RTSP', type: 'req', info: 'DESCRIBE rtsp://cam01.local/live RTSP/1.0', size: '280 B', fromNode: 'client', toNode: 'router' }, { no: 2, time: '0.015s', src: '192.168.1.200', dst: '192.168.1.10', proto: 'RTSP', type: 'res', info: 'RTSP/1.0 200 OK (application/sdp)', size: '460 B', fromNode: 'router', toNode: 'client' }] },
-  { id: 'rtmp', name: 'RTMP', fullName: 'Live streaming upload', category: 'application', steps: [{ id: 's1', title: 'HANDSHAKE & CONNECT', desc: 'RTMP chunk stream setup', done: true }], urlBadge: 'rtmp://live.twitch.tv/app', lessonSummary: { status: 'LESSON COMPLETE', title: 'RTMP BROADCAST LIVE', subtitle: 'Low Latency Ingestion', description: 'Real-Time Messaging Protocol transmits synchronized video, audio, and metadata chunks over persistent TCP.', metrics: [{ label: 'PORT', val: '1935' }, { label: 'CHUNK SIZE', val: '128 to 4096 B' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '198.51.100.99', proto: 'RTMP', type: 'req', info: 'connect("live") + releaseStream()', size: '312 B', fromNode: 'client', toNode: 'router' }, { no: 2, time: '0.022s', src: '198.51.100.99', dst: '192.168.1.10', proto: 'RTMP', type: 'res', info: '_result("NetConnection.Connect.Success")', size: '298 B', fromNode: 'router', toNode: 'client' }] },
-  { id: 'quic', name: 'QUIC', fullName: 'HTTP/3 over UDP', category: 'core', steps: [{ id: 's1', title: '1-RTT CONNECTION', desc: 'Combined transport and encryption', done: true }], urlBadge: 'quic://cloudflare.com:443', lessonSummary: { status: 'LESSON COMPLETE', title: 'QUIC HTTP/3 ENGAGED', subtitle: 'Zero Head-of-Line Blocking', description: 'QUIC replaces TCP+TLS with UDP-based transport featuring connection migration, zero RTT resumption, and multiplexing without head-of-line blocking.', metrics: [{ label: 'BASE', val: 'UDP 443' }, { label: 'TLS VERSION', val: 'Integrated TLS 1.3' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '104.16.12.34', proto: 'QUIC', type: 'req', info: 'Initial, DCID=0x8a9b (Crypto Client Hello)', size: '1200 B', fromNode: 'client', toNode: 'router' }, { no: 2, time: '0.016s', src: '104.16.12.34', dst: '192.168.1.10', proto: 'QUIC', type: 'res', info: 'Initial, Handshake (Crypto Server Hello)', size: '1280 B', fromNode: 'router', toNode: 'client' }] },
+  {
+    id: 'dns',
+    name: 'DNS',
+    fullName: 'Domain Name System',
+    category: 'core',
+    badge: 'LAYER 7 NAME RESOLUTION',
+    rfc: 'RFC 1035',
+    urlBadge: 'dns://1.1.1.1:53',
+    layer: 'Application',
+    port: '53',
+    transport: 'UDP / TCP',
+    activeNodes: ['client', 'router', 'dns'],
+    steps: [
+      { id: 'q', title: 'RECURSIVE QUERY', desc: 'Ask resolver for A record', packetIndex: 0 },
+      { id: 'a', title: 'TTL CACHE ANSWER', desc: 'Receive IP address mapping', packetIndex: 1 },
+    ],
+    overview: {
+      title: 'Domain Name System',
+      description: 'The phonebook of the internet. Translates human-readable domain names into 32-bit IPv4 or 128-bit IPv6 addresses via root, TLD, and authoritative name servers.',
+      facts: [
+        { label: 'Port', val: '53' },
+        { label: 'Transport', val: 'UDP (Fallback TCP > 512B)' },
+        { label: 'Query Types', val: 'A, AAAA, CNAME, MX, TXT, NS' },
+        { label: 'Caching', val: 'TTL (Time to Live)' },
+      ],
+    },
+    lessonSummary: {
+      status: 'LESSON COMPLETE',
+      title: 'IP RESOLVED IN 12MS',
+      subtitle: 'Cached A-Record lookup',
+      description: 'Client sent 75-byte UDP query for sahil-defense.com. Resolver matched Transaction ID 0x1a2b and replied with IP 203.0.113.10.',
+      metrics: [
+        { label: 'LATENCY', val: '12.4 ms' },
+        { label: 'CACHE TTL', val: '300 seconds' },
+        { label: 'RECORD TYPE', val: 'A (IPv4 Address)' },
+        { label: 'TRANSPORT', val: 'UDP Port 53' },
+      ],
+    },
+    packets: [
+      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '1.1.1.1', proto: 'DNS', type: 'dns', info: 'Standard query 0x1a2b A sahil-defense.com', size: '75 B', from: 'client', to: 'dns', hex: '1a 2b 01 00 00 01 00 00 00 00 00 00 0d 73 61 68' },
+      { no: 2, time: '0.012s', src: '1.1.1.1', dst: '192.168.1.10', proto: 'DNS', type: 'dns', info: 'Standard query response 0x1a2b A 203.0.113.10', size: '91 B', from: 'dns', to: 'client', hex: '1a 2b 81 80 00 01 00 01 00 00 00 00 0d 73 61 68' },
+    ],
+  },
+  {
+    id: 'quic',
+    name: 'QUIC',
+    fullName: 'HTTP/3 over UDP',
+    category: 'core',
+    badge: 'MODERN TRANSPORT',
+    rfc: 'RFC 9000',
+    urlBadge: 'quic://cloudflare.com:443',
+    layer: 'Transport + Security',
+    port: '443',
+    transport: 'UDP',
+    activeNodes: ['client', 'router', 'web'],
+    steps: [
+      { id: 'init', title: '1-RTT TLS 1.3 COMBINED', desc: 'Zero HOL blocking transport', packetIndex: 0 },
+      { id: 'stream', title: 'MULTIPLEXED STREAMS', desc: 'Independent packet frames', packetIndex: 1 },
+    ],
+    overview: {
+      title: 'QUIC Protocol (HTTP/3)',
+      description: 'Engineered by Google and standardized by IETF, QUIC combines transport, congestion control, and encryption directly over UDP. It solves TCP head-of-line blocking and supports seamless connection migration between Wi-Fi and Cellular.',
+      facts: [
+        { label: 'Base Layer', val: 'UDP 443' },
+        { label: 'Security', val: 'Mandatory TLS 1.3' },
+        { label: 'Head of Line Blocking', val: 'Completely Eliminated' },
+        { label: 'Connection Migration', val: 'Supported via 64-bit CID' },
+      ],
+    },
+    lessonSummary: {
+      status: 'LESSON COMPLETE',
+      title: 'HTTP/3 STREAM DELIVERED',
+      subtitle: 'Zero Head-of-Line Blocking',
+      description: 'Stream multiplexing without TCP stalling. Dropped packet on stream 1 does not block audio or image transfers on streams 2 and 3.',
+      metrics: [
+        { label: 'HANDSHAKE', val: '1-RTT (0-RTT resumed)' },
+        { label: 'STREAMS', val: 'Independent Concurrent' },
+        { label: 'INTEGRITY', val: 'Hardware Authenticated AEAD' },
+        { label: 'LATENCY BENEFIT', val: '30% Faster on Mobile' },
+      ],
+    },
+    packets: [
+      { no: 1, time: '0.000s', src: '192.168.1.10', dst: '104.16.12.34', proto: 'QUIC', type: 'req', info: 'Initial, DCID=0x8a9b (Crypto Client Hello)', size: '1200 B', from: 'client', to: 'web', hex: 'c0 00 00 01 08 8a 9b 11 22 33 44 55 66 00 00 00' },
+      { no: 2, time: '0.016s', src: '104.16.12.34', dst: '192.168.1.10', proto: 'QUIC', type: 'res', info: 'Initial, Handshake (Crypto Server Hello)', size: '1280 B', from: 'web', to: 'client', hex: 'c0 00 00 01 08 11 22 33 44 55 66 77 88 00 00 00' },
+    ],
+  },
+  { id: 'webrtc', name: 'WebRTC', fullName: 'Browser video calls', category: 'application', badge: 'PEER-TO-PEER', rfc: 'RFC 8825', urlBadge: 'webrtc://peer-mesh', layer: 'Application', port: 'Dynamic', transport: 'UDP / SRTP', activeNodes: ['client', 'router', 'web'], steps: [{ id: 'ice', title: 'ICE STUN BINDING', desc: 'NAT traversal', packetIndex: 0 }, { id: 'media', title: 'SRTP ENCRYPTED STREAM', desc: 'Opus/VP9 audio-video', packetIndex: 1 }], overview: { title: 'Web Real-Time Communication', description: 'Enables direct browser-to-browser audio, video, and arbitrary data transfer without intermediate relays.', facts: [{ label: 'Media Transport', val: 'SRTP over UDP' }, { label: 'NAT Traversal', val: 'ICE / STUN / TURN' }] }, lessonSummary: { status: 'LESSON COMPLETE', title: 'P2P MEDIA STREAM ESTABLISHED', subtitle: 'Direct browser link', description: 'STUN resolved server reflexive candidate. Media packets flow directly between hosts with sub-50ms latency.', metrics: [{ label: 'TRANSPORT', val: 'SRTP over UDP' }, { label: 'CODEC', val: 'Opus 48kHz Audio' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '198.51.100.5', proto: 'STUN', type: 'req', info: 'Binding Request (NAT Hole Punch)', size: '84 B', from: 'client', to: 'web', hex: '00 01 00 34 21 12 a4 42 a1 b2 c3 d4 e5 f6 a1 b2' }, { no: 2, time: '0.014s', src: '198.51.100.5', dst: '192.168.1.10', proto: 'STUN', type: 'res', info: 'Binding Response: XOR-MAPPED-ADDRESS 198.51.100.10:52114', size: '96 B', from: 'web', to: 'client', hex: '01 01 00 48 21 12 a4 42 a1 b2 c3 d4 e5 f6 a1 b2' }] },
+  { id: 'sip', name: 'SIP', fullName: 'Internet phone calls', category: 'application', badge: 'TELEPHONY', rfc: 'RFC 3261', urlBadge: 'sip:user@voip.local', layer: 'Application', port: '5060', transport: 'UDP', activeNodes: ['client', 'router', 'web'], steps: [{ id: 'inv', title: 'SIP INVITE', desc: 'Call session initiation', packetIndex: 0 }, { id: 'ok', title: '200 OK ANSWER', desc: 'SDP session negotiation', packetIndex: 1 }], overview: { title: 'Session Initiation Protocol', description: 'Signaling protocol used for initiating, maintaining, and terminating real-time voice, video, and messaging sessions.', facts: [{ label: 'Signaling Port', val: '5060' }, { label: 'Description Language', val: 'SDP' }] }, lessonSummary: { status: 'LESSON COMPLETE', title: 'CALL RINGING & CONNECTED', subtitle: 'VoIP Handshake', description: 'SIP Invite negotiated G.711 codec. Direct voice RTP audio begins.', metrics: [{ label: 'SIGNALING', val: 'SIP / UDP 5060' }, { label: 'AUDIO CODEC', val: 'G.711 u-law' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '192.168.1.1', proto: 'SIP', type: 'req', info: 'INVITE sip:alice@voip.local SIP/2.0', size: '640 B', from: 'client', to: 'router', hex: '49 4e 56 49 54 45 20 73 69 70 3a 61 6c 69 63 65' }, { no: 2, time: '0.018s', src: '192.168.1.1', dst: '192.168.1.10', proto: 'SIP', type: 'res', info: 'SIP/2.0 200 OK (SDP Media Answer)', size: '520 B', from: 'router', to: 'client', hex: '53 49 50 2f 32 2e 30 20 32 30 30 20 4f 4b 0d 0a' }] },
+  { id: 'rtsp', name: 'RTSP', fullName: 'IP camera streams', category: 'application', badge: 'STREAMING CTRL', rfc: 'RFC 2326', urlBadge: 'rtsp://cam01.local:554/live', layer: 'Application', port: '554', transport: 'TCP', activeNodes: ['client', 'router', 'web'], steps: [{ id: 'des', title: 'DESCRIBE SESSION', desc: 'Request media track SDP', packetIndex: 0 }, { id: 'play', title: 'PLAY COMMAND', desc: 'Initiate RTP media flow', packetIndex: 1 }], overview: { title: 'Real-Time Streaming Protocol', description: 'Network control protocol designed to control streaming media servers (play, pause, record) with media transmitted via RTP.', facts: [{ label: 'Control Port', val: '554' }, { label: 'Payload Codec', val: 'H.264 / AAC' }] }, lessonSummary: { status: 'LESSON COMPLETE', title: 'RTSP MEDIA STREAMING', subtitle: 'Live Camera Pipe', description: 'Client received SDP capabilities and issued PLAY command.', metrics: [{ label: 'PORT', val: '554' }, { label: 'FRAME RATE', val: '30 FPS' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '192.168.1.200', proto: 'RTSP', type: 'req', info: 'DESCRIBE rtsp://cam01.local/live RTSP/1.0', size: '280 B', from: 'client', to: 'web', hex: '44 45 53 43 52 49 42 45 20 72 74 73 70 3a 2f 2f' }, { no: 2, time: '0.015s', src: '192.168.1.200', dst: '192.168.1.10', proto: 'RTSP', type: 'res', info: 'RTSP/1.0 200 OK (application/sdp)', size: '460 B', from: 'web', to: 'client', hex: '52 54 53 50 2f 31 2e 30 20 32 30 30 20 4f 4b 0d' }] },
+  { id: 'rtmp', name: 'RTMP', fullName: 'Live streaming upload', category: 'application', badge: 'BROADCAST INGEST', rfc: 'Adobe RTMP Spec', urlBadge: 'rtmp://live.twitch.tv/app', layer: 'Application', port: '1935', transport: 'TCP', activeNodes: ['client', 'router', 'web'], steps: [{ id: 'c', title: 'RTMP CONNECT', desc: 'Establish chunk stream', packetIndex: 0 }, { id: 's', title: 'PUBLISH STREAM', desc: 'Stream video chunks', packetIndex: 1 }], overview: { title: 'Real-Time Messaging Protocol', description: 'TCP-based protocol developed for high-performance audio/video ingestion and streaming broadcasts.', facts: [{ label: 'Port', val: '1935' }, { label: 'Chunk Size', val: '128 - 4096 bytes' }] }, lessonSummary: { status: 'LESSON COMPLETE', title: 'RTMP BROADCAST ACTIVE', subtitle: 'Low Latency Ingestion', description: 'Handshake completed. Multiplexed audio, video, and AMF metadata chunks are streaming upstream.', metrics: [{ label: 'PORT', val: '1935' }, { label: 'BITRATE', val: '6,000 Kbps' }] }, packets: [{ no: 1, time: '0.000s', src: '192.168.1.10', dst: '198.51.100.99', proto: 'RTMP', type: 'req', info: 'connect("live") + releaseStream()', size: '312 B', from: 'client', to: 'web', hex: '03 00 00 00 00 01 34 14 00 00 00 00 02 00 07 63' }, { no: 2, time: '0.022s', src: '198.51.100.99', dst: '192.168.1.10', proto: 'RTMP', type: 'res', info: '_result("NetConnection.Connect.Success")', size: '298 B', from: 'web', to: 'client', hex: '03 00 00 00 00 01 22 14 00 00 00 00 02 00 07 5f' }] },
 ];
+
+const NODE_COORDS = {
+  client: { x: 220, y: 340 },
+  router: { x: 480, y: 250 },
+  dns: { x: 740, y: 160 },
+  web: { x: 820, y: 320 },
+};
 
 export default function ProtocolExplorer({ onSoundClick }) {
   const [selectedProtoId, setSelectedProtoId] = useState('http');
-  const [activeCategory, setActiveCategory] = useState('all'); // all | core | application | security
+  const [activeCategory, setActiveCategory] = useState('all');
   const [viewMode, setViewMode] = useState('network'); // network | sequence
-  const [activePacketNo, setActivePacketNo] = useState(1);
+  const [activePacketIndex, setActivePacketIndex] = useState(0);
   const [speed, setSpeed] = useState('1x');
   const [isPlaying, setIsPlaying] = useState(false);
-  const [darkMode, setDarkMode] = useState(false); // Clean Light blueprint default, with Dark toggle!
+  const [rightPanelTab, setRightPanelTab] = useState('summary'); // summary | overview | hex
+  const [searchQuery, setSearchQuery] = useState('');
   const playTimerRef = useRef(null);
 
-  const activeProto = PROTOCOLS_LIST.find((p) => p.id === selectedProtoId) || PROTOCOLS_LIST[0];
+  const activeProto = useMemo(() => {
+    return PROTOCOLS_DATABASE.find((p) => p.id === selectedProtoId) || PROTOCOLS_DATABASE[0];
+  }, [selectedProtoId]);
 
-  const filteredProtocols = PROTOCOLS_LIST.filter((p) => {
-    if (activeCategory === 'all') return true;
-    return p.category === activeCategory;
-  });
+  const currentPacket = activeProto.packets[activePacketIndex] || activeProto.packets[0];
+
+  const filteredProtocols = useMemo(() => {
+    return PROTOCOLS_DATABASE.filter((p) => {
+      const matchCat = activeCategory === 'all' || p.category === activeCategory;
+      const matchSearch = searchQuery === '' || 
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+        p.fullName.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchCat && matchSearch;
+    });
+  }, [activeCategory, searchQuery]);
 
   const runSound = () => {
     if (onSoundClick) onSoundClick();
@@ -211,41 +408,42 @@ export default function ProtocolExplorer({ onSoundClick }) {
   const handleSelectProto = (id) => {
     runSound();
     setSelectedProtoId(id);
-    setActivePacketNo(1);
+    setActivePacketIndex(0);
     setIsPlaying(false);
+    setRightPanelTab('summary');
   };
 
   const handleNextStep = () => {
     runSound();
-    setActivePacketNo((prev) => (prev < activeProto.packets.length ? prev + 1 : 1));
+    setActivePacketIndex((prev) => (prev < activeProto.packets.length - 1 ? prev + 1 : 0));
   };
 
   const handlePrevStep = () => {
     runSound();
-    setActivePacketNo((prev) => (prev > 1 ? prev - 1 : activeProto.packets.length));
+    setActivePacketIndex((prev) => (prev > 0 ? prev - 1 : activeProto.packets.length - 1));
   };
 
   const handleReplay = () => {
     runSound();
-    setActivePacketNo(1);
+    setActivePacketIndex(0);
     setIsPlaying(true);
   };
 
   const handleReset = () => {
     runSound();
-    setActivePacketNo(1);
+    setActivePacketIndex(0);
     setIsPlaying(false);
   };
 
   // Playback timer
   useEffect(() => {
     if (isPlaying) {
-      const intervalMs = speed === '2x' ? 800 : 1400;
+      const intervalMs = speed === '2x' ? 800 : speed === '0.5x' ? 2400 : 1400;
       playTimerRef.current = setInterval(() => {
-        setActivePacketNo((prev) => {
-          if (prev >= activeProto.packets.length) {
+        setActivePacketIndex((prev) => {
+          if (prev >= activeProto.packets.length - 1) {
             setIsPlaying(false);
-            return activeProto.packets.length;
+            return prev;
           }
           return prev + 1;
         });
@@ -258,59 +456,84 @@ export default function ProtocolExplorer({ onSoundClick }) {
     };
   }, [isPlaying, speed, activeProto.packets.length]);
 
-  const activePkt = activeProto.packets.find((p) => p.no === activePacketNo) || activeProto.packets[0];
+  // Determine active step index from active packet
+  const activeStepId = useMemo(() => {
+    for (let i = activeProto.steps.length - 1; i >= 0; i--) {
+      if (activePacketIndex >= activeProto.steps[i].packetIndex) {
+        return activeProto.steps[i].id;
+      }
+    }
+    return activeProto.steps[0]?.id;
+  }, [activeProto.steps, activePacketIndex]);
 
-  // Theme styles: matches the exact blueprint screenshot (clean light) or dark theme
-  const bgMain = darkMode ? 'bg-[#0b1020] text-[#e2e8f0]' : 'bg-[#f8fafd] text-[#0f172a]';
-  const borderCol = darkMode ? 'border-[#1e293b]' : 'border-[#e2e8f0]';
-  const cardBg = darkMode ? 'bg-[#0f172a]' : 'bg-white';
-  const cardHeaderBg = darkMode ? 'bg-[#1e293b]/50' : 'bg-[#f1f5f9]';
-  const textMuted = darkMode ? 'text-zinc-400' : 'text-[#64748b]';
+  // Current packet coordinates along link
+  const packetPos = useMemo(() => {
+    const src = NODE_COORDS[currentPacket.from] || NODE_COORDS.client;
+    const dst = NODE_COORDS[currentPacket.to] || NODE_COORDS.router;
+    return {
+      x: (src.x + dst.x) / 2,
+      y: (src.y + dst.y) / 2,
+    };
+  }, [currentPacket.from, currentPacket.to]);
+
+  // 3D Isometric Projection Helpers
+  const clientIso = createIsoProjector(180, 310);
+  const routerIso = createIsoProjector(450, 230);
+  const webIso = createIsoProjector(790, 280);
 
   return (
-    <div className={`w-full rounded-2xl border ${borderCol} ${bgMain} overflow-hidden shadow-2xl font-mono text-xs transition-colors duration-200`}>
+    <div className="w-full rounded-2xl border border-[#cbd5e1] dark:border-[#1e293b] bg-[#f8fafd] dark:bg-[#0b1020] text-[#0f172a] dark:text-[#f8fafc] overflow-hidden shadow-2xl font-mono text-xs transition-colors duration-200">
+      
       {/* ─── TOP APP BAR ───────────────────────────────────────────────────────── */}
-      <div className={`px-4 sm:px-6 py-3 border-b ${borderCol} flex items-center justify-between ${cardBg}`}>
+      <div className="px-4 sm:px-6 py-3 border-b border-[#e2e8f0] dark:border-[#1e293b] flex items-center justify-between bg-white dark:bg-[#0f172a]">
         <div className="flex items-center gap-3">
           <span className="font-bold text-sm tracking-widest uppercase flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#2563eb] inline-block animate-pulse" />
             INTERNET PROTOCOLS EXPLORER
           </span>
-          <span className={`text-[10px] px-2 py-0.5 rounded-full border ${borderCol} ${textMuted} hidden md:inline`}>
-            V1.0 &bull; RFC ACCREDITED
+          <span className="text-[10px] px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-800 text-slate-500 hidden md:inline">
+            BYTE-ACCURATE SIMULATION &bull; RFC DECODER
           </span>
         </div>
 
-        {/* Theme & Mode controls */}
+        {/* Search Input Filter */}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setDarkMode(!darkMode)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${borderCol} ${cardHeaderBg} text-xs font-semibold hover:opacity-80 cursor-pointer`}
-            title="Toggle Light / Dark Blueprint Theme"
-          >
-            {darkMode ? <Sun size={13} className="text-amber-400" /> : <Moon size={13} className="text-[#2563eb]" />}
-            <span className="text-[11px]">{darkMode ? 'LIGHT THEME' : 'DARK BLUEPRINT'}</span>
-          </button>
+          <div className="relative">
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter protocol..."
+              className="pl-8 pr-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none w-32 sm:w-44"
+            />
+          </div>
         </div>
       </div>
 
       {/* ─── 3-COLUMN MAIN WORKSPACE ─────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[460px]">
-        {/* ─── LEFT COLUMN: PROTOCOLS LIST (Col 3) ─────────────────────────── */}
-        <div className={`lg:col-span-3 border-r ${borderCol} ${cardBg} flex flex-col`}>
-          {/* Header */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[480px]">
+        
+        {/* ─── 1. LEFT COLUMN: PROTOCOLS LIST (Col 3) ─────────────────────────── */}
+        <div className="lg:col-span-3 border-r border-[#e2e8f0] dark:border-[#1e293b] bg-white dark:bg-[#0f172a] flex flex-col">
+          {/* Header & Category Filter Pills */}
           <div className="p-4 border-b border-inherit space-y-3">
-            <span className="text-xs font-bold tracking-wider uppercase block text-[#0f172a] dark:text-white">
-              INTERNET PROTOCOLS
-            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold tracking-wider uppercase text-[#0f172a] dark:text-white">
+                INTERNET PROTOCOLS
+              </span>
+              <span className="text-[10px] text-slate-400 font-bold">
+                {filteredProtocols.length} / {PROTOCOLS_DATABASE.length}
+              </span>
+            </div>
 
-            {/* Filter Pills */}
+            {/* Category Filter Pills (Exact from Screenshot) */}
             <div className="flex items-center gap-1 flex-wrap">
               {[
-                { key: 'all', label: 'ALL 39' },
-                { key: 'core', label: 'CORE 11' },
-                { key: 'application', label: 'APPLICATION 19' },
-                { key: 'security', label: 'SECURITY 9' },
+                { key: 'all', label: `ALL ${PROTOCOLS_DATABASE.length}` },
+                { key: 'core', label: 'CORE 4' },
+                { key: 'application', label: 'APPLICATION 6' },
+                { key: 'security', label: 'SECURITY 1' },
               ].map((pill) => (
                 <button
                   key={pill.key}
@@ -321,7 +544,7 @@ export default function ProtocolExplorer({ onSoundClick }) {
                   className={`px-2 py-1 rounded text-[10px] font-bold uppercase transition-colors cursor-pointer ${
                     activeCategory === pill.key
                       ? 'bg-[#1e293b] text-white dark:bg-white dark:text-black'
-                      : `bg-transparent ${textMuted} hover:bg-slate-100 dark:hover:bg-slate-800`
+                      : 'bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {pill.label}
@@ -330,20 +553,18 @@ export default function ProtocolExplorer({ onSoundClick }) {
             </div>
           </div>
 
-          {/* Protocol Items List */}
+          {/* Protocol Items Scrollable List */}
           <div className="flex-1 overflow-y-auto max-h-[440px] divide-y divide-inherit">
             {filteredProtocols.map((proto) => {
               const isSelected = proto.id === selectedProtoId;
               return (
                 <div key={proto.id}>
-                  {/* Protocol Button */}
+                  {/* Protocol Row Button */}
                   <button
                     onClick={() => handleSelectProto(proto.id)}
                     className={`w-full p-3.5 flex items-center justify-between text-left transition-all cursor-pointer ${
                       isSelected
-                        ? darkMode
-                          ? 'bg-[#1e1b4b]/40 border-l-4 border-[#2563eb]'
-                          : 'bg-[#fef2f2] border-l-4 border-[#d71921]'
+                        ? 'bg-[#fef2f2] dark:bg-[#2d1519] border-l-4 border-[#d71921]'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                     }`}
                   >
@@ -353,34 +574,46 @@ export default function ProtocolExplorer({ onSoundClick }) {
                         <span className="font-bold text-xs block text-[#0f172a] dark:text-white">
                           {proto.name}
                         </span>
-                        <span className={`text-[10px] truncate block ${textMuted}`}>
+                        <span className="text-[10px] truncate block text-slate-500">
                           {proto.fullName}
                         </span>
                       </div>
                     </div>
                     {isSelected ? (
-                      <ChevronDown size={14} className={darkMode ? 'text-indigo-400' : 'text-[#d71921]'} />
+                      <ChevronDown size={14} className="text-[#d71921] shrink-0" />
                     ) : (
-                      <ChevronRight size={14} className={textMuted} />
+                      <ChevronRight size={14} className="text-slate-400 shrink-0" />
                     )}
                   </button>
 
-                  {/* Expanded Sub-steps (matching screenshot) */}
+                  {/* Expanded Sub-steps (Exact from Screenshot) */}
                   {isSelected && (
-                    <div className={`px-5 py-3 space-y-2.5 ${darkMode ? 'bg-[#0f172a]/60' : 'bg-white'} border-b ${borderCol}`}>
-                      {proto.steps.map((st) => (
-                        <div key={st.id} className="flex items-start gap-2 text-[11px]">
-                          <CheckCircle2 size={13} className="text-emerald-500 shrink-0 mt-0.5" />
-                          <div className="leading-tight">
-                            <span className="font-bold text-[#0f172a] dark:text-white block">
-                              {st.title}
-                            </span>
-                            <span className={`text-[10px] ${textMuted}`}>
-                              {st.desc}
-                            </span>
+                    <div className="px-5 py-3 space-y-2.5 bg-white dark:bg-[#0f172a] border-b border-[#e2e8f0] dark:border-[#1e293b]">
+                      {proto.steps.map((st) => {
+                        const isStepActive = st.id === activeStepId;
+                        return (
+                          <div 
+                            key={st.id} 
+                            onClick={() => {
+                              runSound();
+                              setActivePacketIndex(st.packetIndex);
+                            }}
+                            className={`flex items-start gap-2.5 text-[11px] cursor-pointer p-1 rounded transition-colors ${
+                              isStepActive ? 'bg-red-50 dark:bg-red-950/40' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                            }`}
+                          >
+                            <CheckCircle2 size={13} className={`shrink-0 mt-0.5 ${isStepActive ? 'text-[#d71921]' : 'text-emerald-500'}`} />
+                            <div className="leading-tight">
+                              <span className={`font-bold block ${isStepActive ? 'text-[#d71921]' : 'text-[#0f172a] dark:text-white'}`}>
+                                {st.title}
+                              </span>
+                              <span className="text-[10px] text-slate-500">
+                                {st.desc}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -389,22 +622,20 @@ export default function ProtocolExplorer({ onSoundClick }) {
           </div>
         </div>
 
-        {/* ─── CENTER COLUMN: 3D ISOMETRIC NETWORK CANVAS (Col 6) ──────────── */}
-        <div className={`lg:col-span-6 relative flex flex-col justify-between overflow-hidden min-h-[380px] ${darkMode ? 'bg-[#0a0f1d]' : 'bg-[#fcfdfe]'}`}>
-          {/* Blueprint Isometric Grid Background */}
+        {/* ─── 2. CENTER STAGE: TRUE 3D ISOMETRIC NETWORK CANVAS (Col 6) ──────── */}
+        <div className="lg:col-span-6 relative flex flex-col justify-between overflow-hidden min-h-[400px] bg-[#fbfcfd] dark:bg-[#0a0f1d]">
+          {/* Authentic Isometric Grid Lines */}
           <div
-            className="absolute inset-0 pointer-events-none opacity-40 dark:opacity-20"
+            className="absolute inset-0 pointer-events-none opacity-40 dark:opacity-15"
             style={{
-              backgroundImage: darkMode
-                ? 'radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px)'
-                : 'radial-gradient(circle, rgba(37,99,235,0.2) 1px, transparent 1px)',
+              backgroundImage: 'radial-gradient(circle, rgba(37,99,235,0.25) 1px, transparent 1px)',
               backgroundSize: '24px 24px',
             }}
           />
 
-          {/* Top Left: View Switcher (Network vs Sequence) */}
+          {/* Top Stage Header: View Mode Switcher (Network vs Sequence) */}
           <div className="relative z-10 p-4 flex items-center justify-between">
-            <div className={`inline-flex rounded-lg border ${borderCol} ${cardBg} p-1 shadow-sm`}>
+            <div className="inline-flex rounded-lg border border-[#cbd5e1] dark:border-[#1e293b] bg-white dark:bg-[#0f172a] p-1 shadow-sm">
               <button
                 onClick={() => {
                   runSound();
@@ -413,7 +644,7 @@ export default function ProtocolExplorer({ onSoundClick }) {
                 className={`flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-bold uppercase transition-all cursor-pointer ${
                   viewMode === 'network'
                     ? 'bg-[#1e293b] text-white dark:bg-white dark:text-black'
-                    : `${textMuted} hover:text-black dark:hover:text-white`
+                    : 'text-slate-500 hover:text-black dark:hover:text-white'
                 }`}
               >
                 <Layers size={12} />
@@ -427,198 +658,355 @@ export default function ProtocolExplorer({ onSoundClick }) {
                 className={`flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-bold uppercase transition-all cursor-pointer ${
                   viewMode === 'sequence'
                     ? 'bg-[#1e293b] text-white dark:bg-white dark:text-black'
-                    : `${textMuted} hover:text-black dark:hover:text-white`
+                    : 'text-slate-500 hover:text-black dark:hover:text-white'
                 }`}
               >
                 <Activity size={12} />
                 <span>SEQUENCE</span>
               </button>
             </div>
+
+            {/* Quick Hex/Overview tab toggles */}
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => {
+                  runSound();
+                  setRightPanelTab(rightPanelTab === 'hex' ? 'summary' : 'hex');
+                }}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded border text-[10px] font-bold cursor-pointer ${
+                  rightPanelTab === 'hex'
+                    ? 'border-[#2563eb] bg-blue-50 text-[#2563eb] dark:bg-blue-900/30'
+                    : 'border-slate-300 dark:border-slate-700 text-slate-500'
+                }`}
+              >
+                <Code2 size={11} />
+                <span>HEX DUMP</span>
+              </button>
+            </div>
           </div>
 
-          {/* ─── ISOMETRIC CANVAS STAGE ──────────────────────────────────────── */}
+          {/* Main Visual Stage */}
           {viewMode === 'network' ? (
-            <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6">
-              {/* Floating URL Badge at Top (Matching Screenshot) */}
-              <div className="mb-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#1e293b] dark:border-white/20 bg-white dark:bg-[#111827] shadow-md">
+            <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-4">
+              
+              {/* Floating URL Badge on Top (Matching Screenshot) */}
+              <div className="mb-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-xl border border-[#0f172a] dark:border-white/20 bg-white dark:bg-[#111827] shadow-lg">
                 <Globe size={15} className="text-[#2563eb]" />
-                <span className="font-bold text-sm tracking-wider text-[#0f172a] dark:text-white">
+                <span className="font-bold text-sm tracking-wide text-[#0f172a] dark:text-white">
                   {activeProto.urlBadge}
                 </span>
                 <Check size={14} className="text-emerald-500 font-bold" />
               </div>
 
-              {/* 3D Isometric Illustration Stage */}
-              <div className="relative w-full max-w-lg h-[220px] flex items-center justify-between px-2 sm:px-6">
-                {/* SVG Isometric Arrow Linking Laptop to Router */}
-                <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
+              {/* 3D Isometric SVG Canvas with Real Math Projections */}
+              <div className="relative w-full h-[280px]">
+                <svg viewBox="0 0 960 480" className="w-full h-full">
                   <defs>
-                    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
+                    <marker id="arrow-iso" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
                     </marker>
+                    {/* Isometric Shadows */}
+                    <filter id="iso-blur" x="-20%" y="-20%" width="140%" height="140%">
+                      <feGaussianBlur in="SourceAlpha" stdDeviation="4" />
+                      <feOffset dx="0" dy="6" result="offsetblur" />
+                      <feComponentTransfer><feFuncA type="linear" slope="0.15" /></feComponentTransfer>
+                      <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
+                    </filter>
                   </defs>
 
-                  {/* Dashed two-way link */}
-                  <line
-                    x1="38%"
-                    y1="50%"
-                    x2="72%"
-                    y2="38%"
-                    stroke="#94a3b8"
-                    strokeWidth="2"
-                    strokeDasharray="6 6"
-                    markerEnd="url(#arrow)"
-                    markerStart="url(#arrow)"
+                  {/* Isometric Connection Lines between Nodes */}
+                  {/* Client to Router */}
+                  <line 
+                    x1="220" y1="340" x2="480" y2="250" 
+                    stroke="#94a3b8" strokeWidth="2.5" strokeDasharray="6 6" 
+                    markerEnd="url(#arrow-iso)" markerStart="url(#arrow-iso)" 
+                  />
+                  {/* Router to DNS */}
+                  <line 
+                    x1="480" y1="250" x2="740" y2="160" 
+                    stroke="#94a3b8" strokeWidth="2.5" strokeDasharray="6 6" 
+                    markerEnd="url(#arrow-iso)" 
+                  />
+                  {/* Router to Web Server */}
+                  <line 
+                    x1="480" y1="250" x2="820" y2="320" 
+                    stroke="#94a3b8" strokeWidth="2.5" strokeDasharray="6 6" 
+                    markerEnd="url(#arrow-iso)" 
                   />
 
-                  {/* Animated Packet Moving along the path */}
-                  <circle
-                    r="6"
-                    fill={activePkt.type === 'dns' ? '#2563eb' : activePkt.type === 'tcp' ? '#10b981' : activePkt.type === 'req' ? '#f59e0b' : '#8b5cf6'}
-                    className="filter drop-shadow-[0_0_8px_rgba(37,99,235,0.8)]"
-                    cx={activePkt.fromNode === 'client' ? '54%' : '56%'}
-                    cy={activePkt.fromNode === 'client' ? '44%' : '44%'}
-                  />
-                </svg>
+                  {/* Dynamic Traveling Packet Token */}
+                  <g transform={`translate(${packetPos.x}, ${packetPos.y})`}>
+                    <circle 
+                      r="8" 
+                      fill={
+                        currentPacket.type === 'dns' ? '#2563eb' :
+                        currentPacket.type === 'tcp' ? '#10b981' :
+                        currentPacket.type === 'req' ? '#f59e0b' : '#8b5cf6'
+                      }
+                      className="filter drop-shadow-[0_0_10px_rgba(37,99,235,0.9)]"
+                    />
+                    <text 
+                      y="-12" 
+                      textAnchor="middle" 
+                      className="font-mono text-[10px] font-bold fill-[#0f172a] dark:fill-white"
+                    >
+                      {currentPacket.proto} #{currentPacket.no}
+                    </text>
+                  </g>
 
-                {/* 1. Isometric Client Laptop (Matching Screenshot) */}
-                <div className="relative z-10 flex flex-col items-center">
-                  <svg width="150" height="120" viewBox="0 0 160 130" fill="none" className="drop-shadow-lg">
-                    {/* Laptop Screen (Isometric Tilted Plane) */}
-                    <polygon points="40,25 110,5 125,58 55,78" fill={darkMode ? '#1e293b' : '#f1f5f9'} stroke="#0f172a" strokeWidth="2.5" />
-                    {/* Screen Inner Display */}
-                    <polygon points="46,28 106,12 119,54 59,70" fill={darkMode ? '#0b1020' : '#ffffff'} stroke="#0f172a" strokeWidth="1.5" />
-                    {/* Screen Mock Text Lines */}
-                    <line x1="56" y1="38" x2="86" y2="30" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
-                    <line x1="58" y1="46" x2="100" y2="35" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" />
-                    <line x1="60" y1="54" x2="94" y2="45" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" />
-                    {/* Laptop Base (Isometric Keyboard) */}
-                    <polygon points="55,78 125,58 145,86 75,106" fill={darkMode ? '#334155' : '#e2e8f0'} stroke="#0f172a" strokeWidth="2.5" />
-                    {/* Keyboard Touchpad */}
-                    <polygon points="90,88 112,82 118,91 96,97" fill={darkMode ? '#1e293b' : '#cbd5e1'} stroke="#0f172a" strokeWidth="1" />
-                    {/* Base Thickness Rim */}
-                    <polygon points="75,106 145,86 145,92 75,112" fill={darkMode ? '#0f172a' : '#94a3b8'} stroke="#0f172a" strokeWidth="2" />
-                    <polygon points="55,78 75,106 75,112 55,84" fill={darkMode ? '#0f172a' : '#64748b'} stroke="#0f172a" strokeWidth="2" />
-                  </svg>
-                  <span className="font-bold text-sm text-[#0f172a] dark:text-white mt-1">Client</span>
-                  <span className="text-xs font-mono text-[#2563eb] font-semibold">192.168.1.10</span>
-                </div>
+                  {/* ─── NODE 1: 3D ISOMETRIC LAPTOP (Client) ─── */}
+                  <g filter="url(#iso-blur)">
+                    {/* Shadow */}
+                    <polygon 
+                      points={ptsToPoly([clientIso(-10, -10), clientIso(75, -10), clientIso(75, 75), clientIso(-10, 75)])} 
+                      fill="rgba(0,0,0,0.08)" 
+                    />
+                    {/* Base Keyboard Block Top */}
+                    <polygon 
+                      points={ptsToPoly([clientIso(0, 0, 8), clientIso(65, 0, 8), clientIso(65, 65, 8), clientIso(0, 65, 8)])} 
+                      fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" 
+                    />
+                    {/* Base Front Face */}
+                    <polygon 
+                      points={ptsToPoly([clientIso(0, 65, 0), clientIso(65, 65, 0), clientIso(65, 65, 8), clientIso(0, 65, 8)])} 
+                      fill="#cbd5e1" stroke="#0f172a" strokeWidth="2" 
+                    />
+                    {/* Base Side Face */}
+                    <polygon 
+                      points={ptsToPoly([clientIso(65, 65, 0), clientIso(65, 0, 0), clientIso(65, 0, 8), clientIso(65, 65, 8)])} 
+                      fill="#94a3b8" stroke="#0f172a" strokeWidth="2" 
+                    />
+                    {/* Keyboard Trackpad & Keys */}
+                    <polygon 
+                      points={ptsToPoly([clientIso(8, 8, 8.5), clientIso(57, 8, 8.5), clientIso(57, 45, 8.5), clientIso(8, 45, 8.5)])} 
+                      fill="#cbd5e1" stroke="#0f172a" strokeWidth="1" 
+                    />
+                    <polygon 
+                      points={ptsToPoly([clientIso(22, 50, 8.5), clientIso(43, 50, 8.5), clientIso(43, 62, 8.5), clientIso(22, 62, 8.5)])} 
+                      fill="#94a3b8" stroke="#0f172a" strokeWidth="1" 
+                    />
 
-                {/* 2. Isometric Router / Gateway (Matching Screenshot) */}
-                <div className="relative z-10 flex flex-col items-center">
-                  <svg width="120" height="120" viewBox="0 0 140 130" fill="none" className="drop-shadow-lg">
-                    {/* Router 3D Block Top */}
-                    <polygon points="65,15 125,35 75,65 15,45" fill={darkMode ? '#1e293b' : '#f8fafc'} stroke="#0f172a" strokeWidth="2.5" />
+                    {/* Upright Tilted Screen */}
+                    <polygon 
+                      points={ptsToPoly([clientIso(0, 5, 8), clientIso(65, 5, 8), clientIso(65, 5, 68), clientIso(0, 5, 68)])} 
+                      fill="#f8fafc" stroke="#0f172a" strokeWidth="2.5" 
+                    />
+                    {/* Screen Inner Display Area */}
+                    <polygon 
+                      points={ptsToPoly([clientIso(5, 5.5, 13), clientIso(60, 5.5, 13), clientIso(60, 5.5, 63), clientIso(5, 5.5, 63)])} 
+                      fill="#ffffff" stroke="#0f172a" strokeWidth="1.5" 
+                    />
+                    {/* Simulated Code Lines on Screen */}
+                    <line x1={clientIso(12, 6, 48)[0]} y1={clientIso(12, 6, 48)[1]} x2={clientIso(36, 6, 48)[0]} y2={clientIso(36, 6, 48)[1]} stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" />
+                    <line x1={clientIso(12, 6, 38)[0]} y1={clientIso(12, 6, 38)[1]} x2={clientIso(48, 6, 38)[0]} y2={clientIso(48, 6, 38)[1]} stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+                    <line x1={clientIso(12, 6, 28)[0]} y1={clientIso(12, 6, 28)[1]} x2={clientIso(42, 6, 28)[0]} y2={clientIso(42, 6, 28)[1]} stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+                  </g>
+                  {/* Client Labels */}
+                  <text x="220" y="420" textAnchor="middle" className="font-bold text-sm fill-[#0f172a] dark:fill-white">Client</text>
+                  <text x="220" y="438" textAnchor="middle" className="font-mono text-xs fill-[#2563eb] font-semibold">192.168.1.10</text>
+
+                  {/* ─── NODE 2: 3D ISOMETRIC ROUTER ─── */}
+                  <g filter="url(#iso-blur)">
+                    {/* Shadow */}
+                    <polygon points={ptsToPoly([routerIso(-10, -10), routerIso(65, -10), routerIso(65, 65), routerIso(-10, 65)])} fill="rgba(0,0,0,0.08)" />
+                    {/* Router Top Face */}
+                    <polygon points={ptsToPoly([routerIso(0, 0, 32), routerIso(55, 0, 32), routerIso(55, 55, 32), routerIso(0, 55, 32)])} fill="#f1f5f9" stroke="#0f172a" strokeWidth="2" />
                     {/* Router Front Face */}
-                    <polygon points="15,45 75,65 75,105 15,85" fill={darkMode ? '#334155' : '#e2e8f0'} stroke="#0f172a" strokeWidth="2.5" />
+                    <polygon points={ptsToPoly([routerIso(0, 55, 0), routerIso(55, 55, 0), routerIso(55, 55, 32), routerIso(0, 55, 32)])} fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" />
                     {/* Router Side Face */}
-                    <polygon points="75,65 125,35 125,75 75,105" fill={darkMode ? '#0f172a' : '#cbd5e1'} stroke="#0f172a" strokeWidth="2.5" />
-                    {/* Router "OI" Port Graphics */}
-                    <circle cx="35" cy="65" r="7" stroke="#0f172a" strokeWidth="2" fill="none" />
-                    <rect x="50" y="60" width="10" height="12" stroke="#0f172a" strokeWidth="2" fill="none" />
-                  </svg>
-                  <span className="font-bold text-sm text-[#0f172a] dark:text-white mt-1">Router</span>
-                  <span className="text-xs font-mono text-[#2563eb] font-semibold">192.168.1.1</span>
-                </div>
+                    <polygon points={ptsToPoly([routerIso(55, 55, 0), routerIso(55, 0, 0), routerIso(55, 0, 32), routerIso(55, 55, 32)])} fill="#94a3b8" stroke="#0f172a" strokeWidth="2" />
+                    {/* Ethernet Port Circles */}
+                    <circle cx={routerIso(20, 55, 16)[0]} cy={routerIso(20, 55, 16)[1]} r="5" stroke="#0f172a" strokeWidth="2" fill="none" />
+                    <rect x={routerIso(35, 55, 20)[0]} y={routerIso(35, 55, 20)[1]} width="8" height="10" stroke="#0f172a" strokeWidth="1.8" fill="none" />
+                    {/* Antenna */}
+                    <line x1={routerIso(15, 15, 32)[0]} y1={routerIso(15, 15, 32)[1]} x2={routerIso(15, 15, 80)[0]} y2={routerIso(15, 15, 80)[1]} stroke="#0f172a" strokeWidth="3" strokeLinecap="round" />
+                    <circle cx={routerIso(15, 15, 80)[0]} cy={routerIso(15, 15, 80)[1]} r="3" fill="#2563eb" />
+                  </g>
+                  {/* Router Labels */}
+                  <text x="480" y="325" textAnchor="middle" className="font-bold text-sm fill-[#0f172a] dark:fill-white">Router</text>
+                  <text x="480" y="343" textAnchor="middle" className="font-mono text-xs fill-[#2563eb] font-semibold">192.168.1.1</text>
+
+                  {/* ─── NODE 3: 3D ISOMETRIC DNS RESOLVER ─── */}
+                  <g filter="url(#iso-blur)">
+                    <polygon points={ptsToPoly([createIsoProjector(720, 150)(0, 0, 45), createIsoProjector(720, 150)(40, 0, 45), createIsoProjector(720, 150)(40, 40, 45), createIsoProjector(720, 150)(0, 40, 45)])} fill="#dbeafe" stroke="#0f172a" strokeWidth="2" />
+                    <polygon points={ptsToPoly([createIsoProjector(720, 150)(0, 40, 0), createIsoProjector(720, 150)(40, 40, 0), createIsoProjector(720, 150)(40, 40, 45), createIsoProjector(720, 150)(0, 40, 45)])} fill="#93c5fd" stroke="#0f172a" strokeWidth="2" />
+                    <polygon points={ptsToPoly([createIsoProjector(720, 150)(40, 40, 0), createIsoProjector(720, 150)(40, 0, 0), createIsoProjector(720, 150)(40, 0, 45), createIsoProjector(720, 150)(40, 40, 45)])} fill="#60a5fa" stroke="#0f172a" strokeWidth="2" />
+                  </g>
+                  <text x="740" y="215" textAnchor="middle" className="font-bold text-xs fill-[#0f172a] dark:fill-white">DNS Resolver</text>
+                  <text x="740" y="230" textAnchor="middle" className="font-mono text-[10px] fill-[#2563eb]">8.8.8.8</text>
+
+                  {/* ─── NODE 4: 3D ISOMETRIC WEB SERVER ─── */}
+                  <g filter="url(#iso-blur)">
+                    <polygon points={ptsToPoly([webIso(0, 0, 60), webIso(45, 0, 60), webIso(45, 45, 60), webIso(0, 45, 60)])} fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" />
+                    <polygon points={ptsToPoly([webIso(0, 45, 0), webIso(45, 45, 0), webIso(45, 45, 60), webIso(0, 45, 60)])} fill="#cbd5e1" stroke="#0f172a" strokeWidth="2" />
+                    <polygon points={ptsToPoly([webIso(45, 45, 0), webIso(45, 0, 0), webIso(45, 0, 60), webIso(45, 45, 60)])} fill="#94a3b8" stroke="#0f172a" strokeWidth="2" />
+                    {/* Server rack horizontal drive slits */}
+                    <line x1={webIso(8, 45, 45)[0]} y1={webIso(8, 45, 45)[1]} x2={webIso(37, 45, 45)[0]} y2={webIso(37, 45, 45)[1]} stroke="#0f172a" strokeWidth="2" />
+                    <line x1={webIso(8, 45, 30)[0]} y1={webIso(8, 45, 30)[1]} x2={webIso(37, 45, 30)[0]} y2={webIso(37, 45, 30)[1]} stroke="#0f172a" strokeWidth="2" />
+                    <line x1={webIso(8, 45, 15)[0]} y1={webIso(8, 45, 15)[1]} x2={webIso(37, 45, 15)[0]} y2={webIso(37, 45, 15)[1]} stroke="#0f172a" strokeWidth="2" />
+                  </g>
+                  <text x="820" y="380" textAnchor="middle" className="font-bold text-xs fill-[#0f172a] dark:fill-white">Web Server</text>
+                  <text x="820" y="396" textAnchor="middle" className="font-mono text-[10px] fill-[#2563eb]">203.0.113.10</text>
+                </svg>
               </div>
             </div>
           ) : (
-            /* Sequence Diagram Mode */
-            <div className="relative z-10 flex-1 p-6 space-y-3 font-mono text-xs overflow-y-auto max-h-[300px]">
-              <div className="grid grid-cols-2 text-center font-bold text-slate-500 border-b pb-2">
+            /* Sequence Diagram Mode (Interactive UML Ladder) */
+            <div className="relative z-10 flex-1 p-6 space-y-3 font-mono text-xs overflow-y-auto max-h-[340px]">
+              <div className="grid grid-cols-3 text-center font-bold text-slate-500 border-b border-slate-200 dark:border-slate-800 pb-2">
                 <div>CLIENT (192.168.1.10)</div>
-                <div>SERVER / ROUTER (203.0.113.10)</div>
+                <div>DNS (8.8.8.8)</div>
+                <div>SERVER (203.0.113.10)</div>
               </div>
-              {activeProto.packets.map((pkt) => (
-                <div
-                  key={pkt.no}
-                  onClick={() => setActivePacketNo(pkt.no)}
-                  className={`flex items-center justify-between p-2 rounded cursor-pointer transition-colors ${
-                    pkt.no === activePacketNo ? 'bg-blue-50 dark:bg-blue-900/30 border border-blue-500 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="w-16 text-slate-400">{pkt.time}</span>
-                  <div className="flex-1 px-4 text-center">
-                    <span>{pkt.fromNode === 'client' ? '────► ' : '◄──── '}</span>
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">{pkt.info}</span>
+
+              {activeProto.packets.map((pkt, idx) => {
+                const isSelected = idx === activePacketIndex;
+                const isFromClient = pkt.from === 'client';
+                return (
+                  <div
+                    key={pkt.no}
+                    onClick={() => {
+                      runSound();
+                      setActivePacketIndex(idx);
+                    }}
+                    className={`flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition-colors ${
+                      isSelected 
+                        ? 'bg-blue-50 dark:bg-blue-950/40 border border-[#2563eb] font-bold' 
+                        : 'hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <span className="w-16 text-slate-400">{pkt.time}</span>
+                    <div className="flex-1 px-4 text-center">
+                      <span className="text-[#2563eb] font-bold">
+                        {isFromClient ? '────────► ' : '◄──────── '}
+                        {pkt.info}
+                      </span>
+                    </div>
+                    <span className="w-16 text-right font-bold text-slate-500">{pkt.size}</span>
                   </div>
-                  <span className="w-16 text-right font-bold">{pkt.size}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
-          {/* Bottom Step Indicator */}
-          <div className={`p-3 border-t ${borderCol} ${cardHeaderBg} flex items-center justify-between text-[11px]`}>
+          {/* Bottom Live Step Notice */}
+          <div className="p-3 border-t border-[#e2e8f0] dark:border-[#1e293b] bg-slate-100 dark:bg-[#111827] flex items-center justify-between text-[11px]">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold">Active Transmission:</span>
-              <span className={textMuted}>{activePkt.info}</span>
+              <span className="font-bold">Active Packet:</span>
+              <span className="text-slate-600 dark:text-slate-400 font-semibold">{currentPacket.info}</span>
             </div>
-            <span className="font-bold text-[#2563eb]">Step {activePacketNo} of {activeProto.packets.length}</span>
+            <span className="font-bold text-[#2563eb]">Step {activePacketIndex + 1} of {activeProto.packets.length}</span>
           </div>
         </div>
 
-        {/* ─── RIGHT COLUMN: LESSON SUMMARY (Col 3) ────────────────────────── */}
-        <div className={`lg:col-span-3 border-l ${borderCol} ${cardBg} p-5 flex flex-col justify-between space-y-4`}>
+        {/* ─── 3. RIGHT COLUMN: DUAL SUMMARY / OVERVIEW / HEX (Col 3) ───────── */}
+        <div className="lg:col-span-3 border-l border-[#e2e8f0] dark:border-[#1e293b] bg-white dark:bg-[#0f172a] p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-4">
-            {/* Header with OVERVIEW button */}
+            
+            {/* Header with OVERVIEW Toggle Button (Exact from Screenshot) */}
             <div className="flex items-center justify-between border-b border-inherit pb-3">
               <span className="text-xs font-bold tracking-wider uppercase text-[#0f172a] dark:text-white">
-                LESSON SUMMARY
+                {rightPanelTab === 'overview' ? 'PROTOCOL SPECS' : rightPanelTab === 'hex' ? 'PACKET DUMP' : 'LESSON SUMMARY'}
               </span>
               <button
-                onClick={runSound}
-                className={`px-2 py-0.5 rounded border ${borderCol} ${textMuted} hover:text-black dark:hover:text-white text-[10px] font-bold`}
+                onClick={() => {
+                  runSound();
+                  setRightPanelTab(rightPanelTab === 'summary' ? 'overview' : 'summary');
+                }}
+                className="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white text-[10px] font-bold cursor-pointer"
               >
-                &lt; OVERVIEW
+                {rightPanelTab === 'summary' ? '< OVERVIEW' : '> SUMMARY'}
               </button>
             </div>
 
-            {/* Status Badge */}
-            <span className="text-[10px] font-bold tracking-wider text-emerald-600 uppercase block">
-              {activeProto.lessonSummary.status}
-            </span>
+            {/* TAB 1: LESSON SUMMARY (Exact from Screenshot) */}
+            {rightPanelTab === 'summary' && (
+              <>
+                <span className="text-[10px] font-bold tracking-wider text-emerald-600 uppercase block">
+                  {activeProto.lessonSummary.status}
+                </span>
 
-            {/* Big Headline */}
-            <div>
-              <h3 className="text-lg font-black uppercase text-[#0f172a] dark:text-white leading-tight">
-                {activeProto.lessonSummary.title}
-              </h3>
-              <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                {activeProto.lessonSummary.subtitle}
-              </p>
-            </div>
-
-            {/* Body Explanation */}
-            <p className={`text-xs leading-relaxed ${textMuted}`}>
-              {activeProto.lessonSummary.description}
-            </p>
-
-            {/* Specifications Matrix Table (Exact Match) */}
-            <div className={`border-t ${borderCol} pt-3 space-y-2 text-[11px]`}>
-              {activeProto.lessonSummary.metrics.map((m, idx) => (
-                <div key={idx} className="flex justify-between items-baseline gap-2">
-                  <span className="font-bold text-[#0f172a] dark:text-white shrink-0">{m.label}</span>
-                  <span className={`text-right ${textMuted} truncate`}>{m.val}</span>
+                <div>
+                  <h3 className="text-lg font-black uppercase text-[#0f172a] dark:text-white leading-tight">
+                    {activeProto.lessonSummary.title}
+                  </h3>
+                  <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                    {activeProto.lessonSummary.subtitle}
+                  </p>
                 </div>
-              ))}
-            </div>
+
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {activeProto.lessonSummary.description}
+                </p>
+
+                {/* Metrics Table (Exact Match to Screenshot) */}
+                <div className="border-t border-[#e2e8f0] dark:border-[#1e293b] pt-3 space-y-2 text-[11px]">
+                  {activeProto.lessonSummary.metrics.map((m, idx) => (
+                    <div key={idx} className="flex justify-between items-baseline gap-2">
+                      <span className="font-bold text-[#0f172a] dark:text-white shrink-0">{m.label}</span>
+                      <span className="text-right text-slate-600 dark:text-slate-400 truncate">{m.val}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* TAB 2: PROTOCOL ARCHITECTURAL SPECS */}
+            {rightPanelTab === 'overview' && (
+              <>
+                <div>
+                  <span className="text-[10px] font-bold text-[#2563eb] uppercase tracking-wider block">RFC SPECIFICATION</span>
+                  <h3 className="text-base font-bold text-[#0f172a] dark:text-white">{activeProto.overview.title}</h3>
+                </div>
+
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {activeProto.overview.description}
+                </p>
+
+                <div className="border-t border-inherit pt-3 space-y-2 text-[11px]">
+                  {activeProto.overview.facts.map((f, idx) => (
+                    <div key={idx} className="flex justify-between items-baseline gap-2">
+                      <span className="font-bold text-[#0f172a] dark:text-white shrink-0">{f.label}</span>
+                      <span className="text-right text-slate-500 truncate">{f.val}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* TAB 3: PACKET BYTE INSPECTOR & HEX DUMP */}
+            {rightPanelTab === 'hex' && (
+              <div className="space-y-3 font-mono text-[11px]">
+                <div className="flex justify-between border-b pb-2">
+                  <span className="font-bold text-[#0f172a] dark:text-white">Frame #{currentPacket.no}</span>
+                  <span className="text-slate-500">{currentPacket.size}</span>
+                </div>
+                <div className="p-2.5 rounded bg-slate-100 dark:bg-black/60 font-mono text-[10px] leading-relaxed break-all select-all">
+                  <span className="text-slate-400 block mb-1">RAW HEX BYTES:</span>
+                  <span className="text-[#2563eb] font-bold">{currentPacket.hex}</span>
+                </div>
+                <div className="p-2 rounded bg-slate-50 dark:bg-slate-900 border text-[10px] text-slate-600 dark:text-slate-400">
+                  <span>Src: {currentPacket.src} &bull; Dst: {currentPacket.dst}</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ─── BOTTOM FULL-WIDTH PANEL: PACKET FLOW (Matching Screenshot) ───────── */}
-      <div className={`border-t ${borderCol} ${cardBg}`}>
-        {/* Header & Playback Control Strip */}
-        <div className={`p-4 border-b ${borderCol} flex flex-col md:flex-row md:items-center justify-between gap-3 ${cardHeaderBg}`}>
+      {/* ─── 4. BOTTOM FULL-WIDTH PANEL: PACKET FLOW (Exact from Screenshot) ─── */}
+      <div className="border-t border-[#cbd5e1] dark:border-[#1e293b] bg-white dark:bg-[#0f172a]">
+        
+        {/* Header Strip with Title, Legend & Controls */}
+        <div className="p-4 border-b border-[#e2e8f0] dark:border-[#1e293b] flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50 dark:bg-[#111827]">
           {/* Title & Legend Dots */}
           <div className="flex items-center gap-3 flex-wrap">
             <span className="font-bold text-xs uppercase tracking-wider text-[#0f172a] dark:text-white">
               PACKET FLOW
             </span>
 
-            {/* Legend Chips (Exact Match to Screenshot) */}
+            {/* Legend Chips (Exact from Screenshot) */}
             <div className="flex items-center gap-2 text-[10px] font-bold">
               <span className="flex items-center gap-1 text-[#2563eb]">
                 <span className="w-2 h-2 rounded-full bg-[#2563eb]" /> DNS
@@ -632,18 +1020,19 @@ export default function ProtocolExplorer({ onSoundClick }) {
               <span className="flex items-center gap-1 text-[#8b5cf6]">
                 <span className="w-2 h-2 rounded-full bg-[#8b5cf6]" /> Response
               </span>
-              <span className={`italic hidden sm:inline ${textMuted}`}>| Data ACKs not shown</span>
+              <span className="italic hidden sm:inline text-slate-400">| Data ACKs not shown</span>
             </div>
           </div>
 
-          {/* Controls: Speed, Prev, REPLAY, Step, Reset (Exact Match to Screenshot) */}
+          {/* Controls: Speed, Prev, REPLAY, Step, Reset (Exact from Screenshot) */}
           <div className="flex items-center gap-1.5 flex-wrap">
             {/* Speed dropdown */}
             <select
               value={speed}
               onChange={(e) => setSpeed(e.target.value)}
-              className={`px-2 py-1.5 rounded border ${borderCol} ${cardBg} text-[11px] font-bold cursor-pointer`}
+              className="px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold cursor-pointer"
             >
+              <option value="0.5x">0.5x</option>
               <option value="1x">1x v</option>
               <option value="2x">2x v</option>
             </select>
@@ -651,7 +1040,7 @@ export default function ProtocolExplorer({ onSoundClick }) {
             {/* Previous */}
             <button
               onClick={handlePrevStep}
-              className={`p-1.5 rounded border ${borderCol} ${cardBg} hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer`}
+              className="p-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
               title="Previous Packet"
             >
               <ChevronLeft size={14} />
@@ -660,7 +1049,7 @@ export default function ProtocolExplorer({ onSoundClick }) {
             {/* REPLAY button (Prominent Blue) */}
             <button
               onClick={handleReplay}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1e40af] hover:bg-[#1d4ed8] text-white font-bold text-[11px] transition-colors cursor-pointer shadow-sm"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#1e40af] hover:bg-[#1d4ed8] text-white font-bold text-[11px] transition-colors cursor-pointer shadow-sm"
             >
               <RotateCcw size={12} />
               <span>REPLAY</span>
@@ -669,7 +1058,7 @@ export default function ProtocolExplorer({ onSoundClick }) {
             {/* STEP button */}
             <button
               onClick={handleNextStep}
-              className={`px-3 py-1.5 rounded border ${borderCol} ${cardBg} hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-[11px] cursor-pointer`}
+              className="px-3.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold text-[11px] cursor-pointer"
             >
               STEP
             </button>
@@ -677,7 +1066,7 @@ export default function ProtocolExplorer({ onSoundClick }) {
             {/* RESET button */}
             <button
               onClick={handleReset}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded border ${borderCol} ${cardBg} hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-[11px] cursor-pointer`}
+              className="flex items-center gap-1 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold text-[11px] cursor-pointer text-slate-600 dark:text-slate-300"
             >
               <RotateCcw size={11} />
               <span>RESET</span>
@@ -685,40 +1074,40 @@ export default function ProtocolExplorer({ onSoundClick }) {
           </div>
         </div>
 
-        {/* Packet Flow Table (Exact Columns and Colored Badges from Screenshot) */}
+        {/* Packet Flow Table (Exact from Screenshot) */}
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-xs">
-            <thead className={`border-b ${borderCol} ${cardHeaderBg} text-[10px] uppercase font-bold text-[#64748b]`}>
+            <thead className="border-b border-[#e2e8f0] dark:border-[#1e293b] bg-slate-50 dark:bg-[#111827] text-[10px] uppercase font-bold text-slate-500">
               <tr>
-                <th className="py-2 px-4 w-12">NO.</th>
-                <th className="py-2 px-4 w-20">TIME</th>
-                <th className="py-2 px-4 w-36">SOURCE</th>
-                <th className="py-2 px-4 w-36">DESTINATION</th>
-                <th className="py-2 px-4 w-24">PROTOCOL</th>
-                <th className="py-2 px-4">INFO</th>
-                <th className="py-2 px-4 w-20 text-right">SIZE</th>
+                <th className="py-2.5 px-4 w-12">NO.</th>
+                <th className="py-2.5 px-4 w-20">TIME</th>
+                <th className="py-2.5 px-4 w-36">SOURCE</th>
+                <th className="py-2.5 px-4 w-36">DESTINATION</th>
+                <th className="py-2.5 px-4 w-24">PROTOCOL</th>
+                <th className="py-2.5 px-4">INFO</th>
+                <th className="py-2.5 px-4 w-24 text-right">SIZE</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-inherit">
-              {activeProto.packets.map((pkt) => {
-                const isSelected = pkt.no === activePacketNo;
+            <tbody className="divide-y divide-[#e2e8f0] dark:divide-[#1e293b]">
+              {activeProto.packets.map((pkt, idx) => {
+                const isSelected = idx === activePacketIndex;
                 return (
                   <tr
                     key={pkt.no}
                     onClick={() => {
                       runSound();
-                      setActivePacketNo(pkt.no);
+                      setActivePacketIndex(idx);
                     }}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? darkMode ? 'bg-blue-900/40 text-white font-semibold' : 'bg-blue-50/80 text-[#0f172a] font-semibold'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                        ? 'bg-blue-50/90 dark:bg-blue-950/40 text-[#0f172a] dark:text-white font-semibold'
+                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    {/* Number Badge with colored circle */}
+                    {/* Number Badge with colored circle (Exact from Screenshot) */}
                     <td className="py-2.5 px-4">
                       <span
-                        className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-bold text-white ${
+                        className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-bold text-white shadow-sm ${
                           pkt.type === 'dns'
                             ? 'bg-[#2563eb]'
                             : pkt.type === 'tcp'
@@ -732,11 +1121,11 @@ export default function ProtocolExplorer({ onSoundClick }) {
                       </span>
                     </td>
                     <td className="py-2.5 px-4 text-slate-500">{pkt.time}</td>
-                    <td className="py-2.5 px-4">{pkt.src}</td>
-                    <td className="py-2.5 px-4">{pkt.dst}</td>
+                    <td className="py-2.5 px-4 font-medium">{pkt.src}</td>
+                    <td className="py-2.5 px-4 font-medium">{pkt.dst}</td>
                     <td className="py-2.5 px-4 font-bold">{pkt.proto}</td>
                     <td className="py-2.5 px-4 truncate max-w-lg">{pkt.info}</td>
-                    <td className="py-2.5 px-4 text-right font-medium">{pkt.size}</td>
+                    <td className="py-2.5 px-4 text-right font-medium text-slate-600 dark:text-slate-400">{pkt.size}</td>
                   </tr>
                 );
               })}
