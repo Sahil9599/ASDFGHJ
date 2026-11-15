@@ -9,7 +9,6 @@ import SkillsRadar from './components/SkillsRadar';
 import EngineeringTimeline from './components/EngineeringTimeline';
 import DossierModal from './components/DossierModal';
 import NetworkTopology from './components/NetworkTopology';
-import ProtocolExplorer from './components/ProtocolExplorer';
 import HackModeModal from './components/HackModeModal';
 import CommandPalette from './components/CommandPalette';
 import { sound } from './utils/sound';
@@ -453,7 +452,6 @@ export default function App() {
     { id: 'about', label: 'Capabilities' },
     { id: 'skills', label: 'Skills' },
     { id: 'topology', label: 'Topology', badge: 'LIVE' },
-    { id: 'protocols', label: 'Protocols', badge: 'DECODE' },
     { id: 'netscope', label: 'NetScope' },
     { id: 'projects', label: `Labs (${projects.length})` },
     { id: 'timeline', label: 'Timeline' },
@@ -1019,29 +1017,6 @@ export default function App() {
 
           <FadeIn delay={0.15}>
             <NetworkTopology onSoundClick={playClickSound} />
-          </FadeIn>
-        </div>
-      </section>
-
-      {/* ═══════════ 3.9 PROTOCOL EXPLORER & WIRESHARK DECODER ═══════════ */}
-      <section id="protocols" className="py-24 border-b border-dashed border-white/15 relative bg-[#090909]">
-        <div className="max-w-7xl mx-auto px-6 space-y-8">
-          <FadeIn>
-            <div className="max-w-2xl">
-              <span className="text-xs font-dot tracking-widest uppercase text-[#ff4d54] block mb-2">
-                // WIRESHARK INSPECTION & PROTOCOL ENGINE (02.8)
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-syne font-black uppercase text-white leading-tight">
-                PROTOCOL EXPLORER
-              </h2>
-              <p className="text-sm text-zinc-400 font-light mt-3">
-                Watch internet protocols communicate packet-by-packet. Step through TCP 3-Way handshakes, DNS queries, TLS 1.3 crypto sessions, and ARP resolution with byte-level decapsulation and real hexadecimal dumps.
-              </p>
-            </div>
-          </FadeIn>
-
-          <FadeIn delay={0.15}>
-            <ProtocolExplorer onSoundClick={playClickSound} />
           </FadeIn>
         </div>
       </section>
