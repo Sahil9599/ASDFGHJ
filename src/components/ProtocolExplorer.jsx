@@ -11,7 +11,8 @@ import {
   Layers, 
   CheckCircle2, 
   Search, 
-  Code2
+  Code2,
+  ZoomIn
 } from 'lucide-react';
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -382,6 +383,7 @@ export default function ProtocolExplorer({ onSoundClick }) {
   const [activePacketIndex, setActivePacketIndex] = useState(0);
   const [speed, setSpeed] = useState('1x');
   const [isPlaying, setIsPlaying] = useState(false);
+  const [targetZoom, setTargetZoom] = useState(true); // Dynamic Zoom into receiving device
   const [rightPanelTab, setRightPanelTab] = useState('summary'); // summary | overview | hex
   const [searchQuery, setSearchQuery] = useState('');
   const playTimerRef = useRef(null);
@@ -436,10 +438,10 @@ export default function ProtocolExplorer({ onSoundClick }) {
     setIsPlaying(false);
   };
 
-  // Playback timer
+  // Playback timer (slowed down so the user can easily observe packet traveling and camera zoom)
   useEffect(() => {
     if (isPlaying) {
-      const intervalMs = speed === '2x' ? 800 : speed === '0.5x' ? 2400 : 1400;
+      const intervalMs = speed === '2x' ? 1600 : speed === '0.5x' ? 4500 : 2800;
       playTimerRef.current = setInterval(() => {
         setActivePacketIndex((prev) => {
           if (prev >= activeProto.packets.length - 1) {
@@ -491,17 +493,35 @@ export default function ProtocolExplorer({ onSoundClick }) {
     }
   }, [currentPacket.from, currentPacket.to]);
 
+  // Destination and Source device info
+  const targetDevice = currentPacket.to;
+  const sourceDevice = currentPacket.from;
+  const targetCoord = NODE_COORDS[targetDevice] || NODE_COORDS.router;
+  const sourceCoord = NODE_COORDS[sourceDevice] || NODE_COORDS.client;
+
   // Active communicating devices state
   const isClientActive = currentPacket.from === 'client' || currentPacket.to === 'client';
   const isRouterActive = true; // Router acts as intermediate bridge
   const isDnsActive = currentPacket.from === 'dns' || currentPacket.to === 'dns';
   const isWebActive = currentPacket.from === 'web' || currentPacket.to === 'web';
 
+  // Target destination flags
+  const isClientTarget = targetDevice === 'client';
+  const isRouterTarget = targetDevice === 'router';
+  const isDnsTarget = targetDevice === 'dns';
+  const isWebTarget = targetDevice === 'web';
+
   const pktColor = currentPacket.type === 'dns' ? '#2563eb' :
                    currentPacket.type === 'tcp' ? '#10b981' :
                    currentPacket.type === 'req' ? '#f59e0b' : '#8b5cf6';
 
-  const animDuration = speed === '2x' ? 0.6 : speed === '0.5x' ? 2.0 : 1.1;
+  // Animation duration (slowed down for clear, visible travel)
+  const animDuration = speed === '2x' ? 1.1 : speed === '0.5x' ? 3.2 : 2.0;
+
+  // Dynamic Camera Pan and Zoom onto the Destination Device (viewBox is 960 x 480)
+  const camScale = targetZoom ? 1.34 : 1.0;
+  const camX = targetZoom ? (480 - targetCoord.x) * 0.65 : 0;
+  const camY = targetZoom ? (240 - targetCoord.y) * 0.65 : 0;
 
   // 3D Isometric Projection Helpers
   const clientIso = createIsoProjector(180, 310);
@@ -693,8 +713,24 @@ export default function ProtocolExplorer({ onSoundClick }) {
               </button>
             </div>
 
-            {/* Quick Hex/Overview tab toggles */}
+            {/* Quick Hex/Overview tab toggles & Destination Zoom Toggle */}
             <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => {
+                  runSound();
+                  setTargetZoom(!targetZoom);
+                }}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded border text-[10px] font-bold cursor-pointer transition-colors ${
+                  targetZoom
+                    ? 'border-[#2563eb] bg-blue-50 text-[#2563eb] dark:bg-blue-900/30'
+                    : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:text-black dark:hover:text-white'
+                }`}
+                title="Toggle Auto Zoom into Receiving Device"
+              >
+                <ZoomIn size={11} className={targetZoom ? 'text-[#2563eb]' : ''} />
+                <span>{targetZoom ? 'ZOOM: ON' : 'ZOOM: OFF'}</span>
+              </button>
+
               <button
                 onClick={() => {
                   runSound();
@@ -716,17 +752,28 @@ export default function ProtocolExplorer({ onSoundClick }) {
           {viewMode === 'network' ? (
             <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-4">
               
-              {/* Floating URL Badge on Top (Matching Screenshot) */}
-              <div className="mb-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-xl border border-[#0f172a] dark:border-white/20 bg-white dark:bg-[#111827] shadow-lg">
-                <Globe size={15} className="text-[#2563eb]" />
-                <span className="font-bold text-sm tracking-wide text-[#0f172a] dark:text-white">
-                  {activeProto.urlBadge}
-                </span>
-                <Check size={14} className="text-emerald-500 font-bold" />
+              {/* Floating URL Badge on Top + Destination Telemetry HUD */}
+              <div className="mb-3 flex items-center justify-between w-full max-w-[880px] flex-wrap gap-2">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-[#0f172a] dark:border-white/20 bg-white dark:bg-[#111827] shadow-sm">
+                  <Globe size={14} className="text-[#2563eb]" />
+                  <span className="font-bold text-xs tracking-wide text-[#0f172a] dark:text-white">
+                    {activeProto.urlBadge}
+                  </span>
+                  <Check size={13} className="text-emerald-500 font-bold" />
+                </div>
+
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-900 text-white font-mono text-[10px] border border-slate-700 shadow-sm">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  <span className="text-slate-400">TARGET:</span>
+                  <span className="text-emerald-400 font-bold uppercase">{targetDevice}</span>
+                  <span className="text-slate-600">|</span>
+                  <span className="text-blue-400">TRANSFER:</span>
+                  <span className="text-slate-200">{sourceDevice} ➔ {targetDevice}</span>
+                </div>
               </div>
 
-              {/* 3D Isometric SVG Canvas with Real Math Projections */}
-              <div className="relative w-full h-[280px]">
+              {/* 3D Isometric SVG Canvas with Dynamic Destination Camera Zoom */}
+              <div className="relative w-full h-[310px] overflow-hidden rounded-xl">
                 <svg viewBox="0 0 960 480" className="w-full h-full">
                   <defs>
                     <marker id="arrow-iso" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -741,243 +788,350 @@ export default function ProtocolExplorer({ onSoundClick }) {
                     </filter>
                   </defs>
 
-                  {/* Isometric Connection Lines with Animated Laser Pulse */}
-                  {/* Client to Router Link */}
-                  <line 
-                    x1="220" y1="340" x2="480" y2="250" 
-                    stroke="#cbd5e1" strokeWidth="2" strokeDasharray="6 6" 
-                  />
-                  {isClientActive && (
-                    <motion.line 
+                  {/* Dynamic Camera Group: Zooms & pans smoothly onto the receiving device */}
+                  <motion.g
+                    animate={{
+                      x: camX,
+                      y: camY,
+                      scale: camScale,
+                    }}
+                    style={{ transformOrigin: '480px 240px' }}
+                    transition={{
+                      duration: animDuration * 0.75,
+                      ease: [0.25, 0.1, 0.25, 1],
+                    }}
+                  >
+                    {/* Isometric Connection Lines with Animated Laser Pulse */}
+                    {/* Client to Router Link */}
+                    <line 
                       x1="220" y1="340" x2="480" y2="250" 
-                      stroke={pktColor} strokeWidth="3" strokeDasharray="8 8" 
-                      initial={{ strokeDashoffset: 0 }}
-                      animate={{ strokeDashoffset: currentPacket.from === 'client' ? -32 : 32 }}
-                      transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-                      className="filter drop-shadow-[0_0_8px_currentColor]"
+                      stroke="#cbd5e1" strokeWidth="2" strokeDasharray="6 6" 
                     />
-                  )}
-
-                  {/* Router to DNS Link */}
-                  <line 
-                    x1="480" y1="250" x2="740" y2="160" 
-                    stroke="#cbd5e1" strokeWidth="2" strokeDasharray="6 6" 
-                  />
-                  {isDnsActive && (
-                    <motion.line 
-                      x1="480" y1="250" x2="740" y2="160" 
-                      stroke={pktColor} strokeWidth="3" strokeDasharray="8 8" 
-                      initial={{ strokeDashoffset: 0 }}
-                      animate={{ strokeDashoffset: currentPacket.from === 'dns' ? 32 : -32 }}
-                      transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-                      className="filter drop-shadow-[0_0_8px_currentColor]"
-                    />
-                  )}
-
-                  {/* Router to Web Server Link */}
-                  <line 
-                    x1="480" y1="250" x2="820" y2="320" 
-                    stroke="#cbd5e1" strokeWidth="2" strokeDasharray="6 6" 
-                  />
-                  {isWebActive && (
-                    <motion.line 
-                      x1="480" y1="250" x2="820" y2="320" 
-                      stroke={pktColor} strokeWidth="3" strokeDasharray="8 8" 
-                      initial={{ strokeDashoffset: 0 }}
-                      animate={{ strokeDashoffset: currentPacket.from === 'web' ? 32 : -32 }}
-                      transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-                      className="filter drop-shadow-[0_0_8px_currentColor]"
-                    />
-                  )}
-
-                  {/* Device Pulse Rings (Transmission & Arrival Waves) */}
-                  {isClientActive && (
-                    <g transform="translate(220, 360)">
-                      <circle r="40" fill={pktColor} opacity="0.08" />
-                      <circle r="25" fill="none" stroke={pktColor} strokeWidth="1.5" opacity="0.5" className="animate-ping" />
-                    </g>
-                  )}
-                  {isRouterActive && (
-                    <g transform="translate(480, 275)">
-                      <circle r="36" fill={pktColor} opacity="0.06" />
-                    </g>
-                  )}
-                  {isDnsActive && (
-                    <g transform="translate(740, 185)">
-                      <circle r="35" fill={pktColor} opacity="0.08" />
-                      <circle r="22" fill="none" stroke={pktColor} strokeWidth="1.5" opacity="0.5" className="animate-ping" />
-                    </g>
-                  )}
-                  {isWebActive && (
-                    <g transform="translate(820, 345)">
-                      <circle r="42" fill={pktColor} opacity="0.08" />
-                      <circle r="26" fill="none" stroke={pktColor} strokeWidth="1.5" opacity="0.5" className="animate-ping" />
-                    </g>
-                  )}
-
-                  {/* Real-time Animated Traveling Packet Token */}
-                  <AnimatePresence mode="wait">
-                    <motion.g
-                      key={`pkt-${selectedProtoId}-${activePacketIndex}`}
-                      initial={{ 
-                        x: waypoints[0].x, 
-                        y: waypoints[0].y, 
-                        opacity: 0, 
-                        scale: 0.4 
-                      }}
-                      animate={{
-                        x: waypoints.map((w) => w.x),
-                        y: waypoints.map((w) => w.y),
-                        opacity: [0, 1, 1, 1],
-                        scale: [0.6, 1.25, 1.1, 1],
-                      }}
-                      transition={{
-                        duration: animDuration,
-                        ease: "easeInOut",
-                        times: waypoints.length === 3 ? [0, 0.48, 1] : [0, 1],
-                      }}
-                    >
-                      {/* Outer Glowing Halo */}
-                      <circle r="18" fill={pktColor} opacity="0.25" className="animate-pulse" />
-                      {/* Main Packet Dot */}
-                      <circle 
-                        r="9" 
-                        fill={pktColor} 
-                        className="filter drop-shadow-[0_0_12px_currentColor]" 
+                    {isClientActive && (
+                      <motion.line 
+                        x1="220" y1="340" x2="480" y2="250" 
+                        stroke={pktColor} strokeWidth="3" strokeDasharray="8 8" 
+                        initial={{ strokeDashoffset: 0 }}
+                        animate={{ strokeDashoffset: currentPacket.from === 'client' ? -32 : 32 }}
+                        transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
+                        className="filter drop-shadow-[0_0_8px_currentColor]"
                       />
-                      {/* Inner Specular Core */}
-                      <circle r="3.5" fill="#ffffff" />
-                      <text 
-                        y="-15" 
-                        textAnchor="middle" 
-                        className="font-mono text-[11px] font-black fill-[#0f172a] dark:fill-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
+                    )}
+
+                    {/* Router to DNS Link */}
+                    <line 
+                      x1="480" y1="250" x2="740" y2="160" 
+                      stroke="#cbd5e1" strokeWidth="2" strokeDasharray="6 6" 
+                    />
+                    {isDnsActive && (
+                      <motion.line 
+                        x1="480" y1="250" x2="740" y2="160" 
+                        stroke={pktColor} strokeWidth="3" strokeDasharray="8 8" 
+                        initial={{ strokeDashoffset: 0 }}
+                        animate={{ strokeDashoffset: currentPacket.from === 'dns' ? 32 : -32 }}
+                        transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
+                        className="filter drop-shadow-[0_0_8px_currentColor]"
+                      />
+                    )}
+
+                    {/* Router to Web Server Link */}
+                    <line 
+                      x1="480" y1="250" x2="820" y2="320" 
+                      stroke="#cbd5e1" strokeWidth="2" strokeDasharray="6 6" 
+                    />
+                    {isWebActive && (
+                      <motion.line 
+                        x1="480" y1="250" x2="820" y2="320" 
+                        stroke={pktColor} strokeWidth="3" strokeDasharray="8 8" 
+                        initial={{ strokeDashoffset: 0 }}
+                        animate={{ strokeDashoffset: currentPacket.from === 'web' ? 32 : -32 }}
+                        transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
+                        className="filter drop-shadow-[0_0_8px_currentColor]"
+                      />
+                    )}
+
+                    {/* Device Pulse Rings (Transmission & Arrival Waves) */}
+                    {isClientActive && (
+                      <g transform="translate(220, 360)">
+                        <circle r="40" fill={pktColor} opacity="0.08" />
+                        <circle r="25" fill="none" stroke={pktColor} strokeWidth="1.5" opacity="0.5" className="animate-ping" />
+                      </g>
+                    )}
+                    {isRouterActive && (
+                      <g transform="translate(480, 275)">
+                        <circle r="36" fill={pktColor} opacity="0.06" />
+                      </g>
+                    )}
+                    {isDnsActive && (
+                      <g transform="translate(740, 185)">
+                        <circle r="35" fill={pktColor} opacity="0.08" />
+                        <circle r="22" fill="none" stroke={pktColor} strokeWidth="1.5" opacity="0.5" className="animate-ping" />
+                      </g>
+                    )}
+                    {isWebActive && (
+                      <g transform="translate(820, 345)">
+                        <circle r="42" fill={pktColor} opacity="0.08" />
+                        <circle r="26" fill="none" stroke={pktColor} strokeWidth="1.5" opacity="0.5" className="animate-ping" />
+                      </g>
+                    )}
+
+                    {/* Source Device Sender Tag */}
+                    {sourceCoord && (
+                      <g transform={`translate(${sourceCoord.x}, ${sourceCoord.y - 72})`}>
+                        <rect
+                          x="-36"
+                          y="-10"
+                          width="72"
+                          height="18"
+                          rx="9"
+                          fill="#1e293b"
+                          stroke="#64748b"
+                          strokeWidth="1"
+                          opacity="0.95"
+                        />
+                        <text
+                          x="0"
+                          y="2"
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fill="#94a3b8"
+                          fontSize="8.5"
+                          fontWeight="bold"
+                          fontFamily="monospace"
+                        >
+                          📤 SENDER
+                        </text>
+                      </g>
+                    )}
+
+                    {/* Destination Target Lock Reticle & Spotlight Zoom Ring */}
+                    {targetZoom && (
+                      <motion.g
+                        key={`target-reticle-${targetDevice}`}
+                        initial={{ scale: 0.6, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ duration: 0.4 }}
+                        transform={`translate(${targetCoord.x}, ${targetCoord.y})`}
                       >
-                        {currentPacket.proto} #{currentPacket.no}
-                      </text>
+                        {/* Rotating dashed lock ring */}
+                        <motion.circle
+                          r="50"
+                          fill="none"
+                          stroke={pktColor}
+                          strokeWidth="2"
+                          strokeDasharray="8 6"
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
+                          className="filter drop-shadow-[0_0_8px_currentColor]"
+                        />
+                        {/* Inner radar circles */}
+                        <circle r="36" fill="none" stroke={pktColor} strokeWidth="1" opacity="0.35" />
+                        <circle r="24" fill={pktColor} opacity="0.08" />
+                        
+                        {/* Reticle Crosshairs */}
+                        <line x1="-56" y1="0" x2="-42" y2="0" stroke={pktColor} strokeWidth="2.5" strokeLinecap="round" />
+                        <line x1="42" y1="0" x2="56" y2="0" stroke={pktColor} strokeWidth="2.5" strokeLinecap="round" />
+                        <line x1="0" y1="-56" x2="0" y2="-42" stroke={pktColor} strokeWidth="2.5" strokeLinecap="round" />
+                        <line x1="0" y1="42" x2="0" y2="56" stroke={pktColor} strokeWidth="2.5" strokeLinecap="round" />
+
+                        {/* Floating "RECEIVING..." badge */}
+                        <motion.g
+                          initial={{ y: -65, opacity: 0 }}
+                          animate={{ y: -74, opacity: 1 }}
+                          transition={{ duration: 0.3 }}
+                        >
+                          <rect
+                            x="-62"
+                            y="-12"
+                            width="124"
+                            height="22"
+                            rx="11"
+                            fill="#0f172a"
+                            stroke={pktColor}
+                            strokeWidth="1.5"
+                            className="filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]"
+                          />
+                          <text
+                            x="0"
+                            y="2"
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fill="#ffffff"
+                            fontSize="9.5"
+                            fontWeight="800"
+                            fontFamily="monospace"
+                            className="tracking-wider"
+                          >
+                            🎯 RECEIVING...
+                          </text>
+                        </motion.g>
+                      </motion.g>
+                    )}
+
+                    {/* Real-time Animated Traveling Packet Token */}
+                    <AnimatePresence mode="wait">
+                      <motion.g
+                        key={`pkt-${selectedProtoId}-${activePacketIndex}`}
+                        initial={{ 
+                          x: waypoints[0].x, 
+                          y: waypoints[0].y, 
+                          opacity: 0, 
+                          scale: 0.4 
+                        }}
+                        animate={{
+                          x: waypoints.map((w) => w.x),
+                          y: waypoints.map((w) => w.y),
+                          opacity: [0, 1, 1, 1],
+                          scale: [0.6, 1.25, 1.1, 1],
+                        }}
+                        transition={{
+                          duration: animDuration,
+                          ease: "easeInOut",
+                          times: waypoints.length === 3 ? [0, 0.48, 1] : [0, 1],
+                        }}
+                      >
+                        {/* Outer Glowing Halo */}
+                        <circle r="18" fill={pktColor} opacity="0.25" className="animate-pulse" />
+                        {/* Main Packet Dot */}
+                        <circle 
+                          r="9" 
+                          fill={pktColor} 
+                          className="filter drop-shadow-[0_0_12px_currentColor]" 
+                        />
+                        {/* Inner Specular Core */}
+                        <circle r="3.5" fill="#ffffff" />
+                        <text 
+                          y="-15" 
+                          textAnchor="middle" 
+                          className="font-mono text-[11px] font-black fill-[#0f172a] dark:fill-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
+                        >
+                          {currentPacket.proto} #{currentPacket.no}
+                        </text>
+                      </motion.g>
+                    </AnimatePresence>
+
+                    {/* ─── NODE 1: 3D ISOMETRIC LAPTOP (Client) ─── */}
+                    <motion.g 
+                      filter="url(#iso-blur)"
+                      animate={{ 
+                        scale: isClientTarget ? 1.14 : isClientActive ? 1.02 : 0.9,
+                        opacity: isClientTarget ? 1 : isClientActive ? 0.8 : 0.35 
+                      }}
+                      transition={{ duration: 0.4 }}
+                    >
+                      {/* Shadow */}
+                      <polygon 
+                        points={ptsToPoly([clientIso(-10, -10), clientIso(75, -10), clientIso(75, 75), clientIso(-10, 75)])} 
+                        fill="rgba(0,0,0,0.08)" 
+                      />
+                      {/* Base Keyboard Block Top */}
+                      <polygon 
+                        points={ptsToPoly([clientIso(0, 0, 8), clientIso(65, 0, 8), clientIso(65, 65, 8), clientIso(0, 65, 8)])} 
+                        fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" 
+                      />
+                      {/* Base Front Face */}
+                      <polygon 
+                        points={ptsToPoly([clientIso(0, 65, 0), clientIso(65, 65, 0), clientIso(65, 65, 8), clientIso(0, 65, 8)])} 
+                        fill="#cbd5e1" stroke="#0f172a" strokeWidth="2" 
+                      />
+                      {/* Base Side Face */}
+                      <polygon 
+                        points={ptsToPoly([clientIso(65, 65, 0), clientIso(65, 0, 0), clientIso(65, 0, 8), clientIso(65, 65, 8)])} 
+                        fill="#94a3b8" stroke="#0f172a" strokeWidth="2" 
+                      />
+                      {/* Keyboard Trackpad & Keys */}
+                      <polygon 
+                        points={ptsToPoly([clientIso(8, 8, 8.5), clientIso(57, 8, 8.5), clientIso(57, 45, 8.5), clientIso(8, 45, 8.5)])} 
+                        fill="#cbd5e1" stroke="#0f172a" strokeWidth="1" 
+                      />
+                      <polygon 
+                        points={ptsToPoly([clientIso(22, 50, 8.5), clientIso(43, 50, 8.5), clientIso(43, 62, 8.5), clientIso(22, 62, 8.5)])} 
+                        fill="#94a3b8" stroke="#0f172a" strokeWidth="1" 
+                      />
+
+                      {/* Upright Tilted Screen */}
+                      <polygon 
+                        points={ptsToPoly([clientIso(0, 5, 8), clientIso(65, 5, 8), clientIso(65, 5, 68), clientIso(0, 5, 68)])} 
+                        fill="#f8fafc" stroke="#0f172a" strokeWidth="2.5" 
+                      />
+                      {/* Screen Inner Display Area */}
+                      <polygon 
+                        points={ptsToPoly([clientIso(5, 5.5, 13), clientIso(60, 5.5, 13), clientIso(60, 5.5, 63), clientIso(5, 5.5, 63)])} 
+                        fill="#ffffff" stroke="#0f172a" strokeWidth="1.5" 
+                      />
+                      {/* Simulated Code Lines on Screen */}
+                      <line x1={clientIso(12, 6, 48)[0]} y1={clientIso(12, 6, 48)[1]} x2={clientIso(36, 6, 48)[0]} y2={clientIso(36, 6, 48)[1]} stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" />
+                      <line x1={clientIso(12, 6, 38)[0]} y1={clientIso(12, 6, 38)[1]} x2={clientIso(48, 6, 38)[0]} y2={clientIso(48, 6, 38)[1]} stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+                      <line x1={clientIso(12, 6, 28)[0]} y1={clientIso(12, 6, 28)[1]} x2={clientIso(42, 6, 28)[0]} y2={clientIso(42, 6, 28)[1]} stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
                     </motion.g>
-                  </AnimatePresence>
+                    {/* Client Labels */}
+                    <text x="220" y="420" textAnchor="middle" className="font-bold text-sm fill-[#0f172a] dark:fill-white">Client</text>
+                    <text x="220" y="438" textAnchor="middle" className="font-mono text-xs fill-[#2563eb] font-semibold">192.168.1.10</text>
 
-                  {/* ─── NODE 1: 3D ISOMETRIC LAPTOP (Client) ─── */}
-                  <motion.g 
-                    filter="url(#iso-blur)"
-                    animate={{ 
-                      scale: isClientActive ? 1.04 : 0.95,
-                      opacity: isClientActive ? 1 : 0.45 
-                    }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    {/* Shadow */}
-                    <polygon 
-                      points={ptsToPoly([clientIso(-10, -10), clientIso(75, -10), clientIso(75, 75), clientIso(-10, 75)])} 
-                      fill="rgba(0,0,0,0.08)" 
-                    />
-                    {/* Base Keyboard Block Top */}
-                    <polygon 
-                      points={ptsToPoly([clientIso(0, 0, 8), clientIso(65, 0, 8), clientIso(65, 65, 8), clientIso(0, 65, 8)])} 
-                      fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" 
-                    />
-                    {/* Base Front Face */}
-                    <polygon 
-                      points={ptsToPoly([clientIso(0, 65, 0), clientIso(65, 65, 0), clientIso(65, 65, 8), clientIso(0, 65, 8)])} 
-                      fill="#cbd5e1" stroke="#0f172a" strokeWidth="2" 
-                    />
-                    {/* Base Side Face */}
-                    <polygon 
-                      points={ptsToPoly([clientIso(65, 65, 0), clientIso(65, 0, 0), clientIso(65, 0, 8), clientIso(65, 65, 8)])} 
-                      fill="#94a3b8" stroke="#0f172a" strokeWidth="2" 
-                    />
-                    {/* Keyboard Trackpad & Keys */}
-                    <polygon 
-                      points={ptsToPoly([clientIso(8, 8, 8.5), clientIso(57, 8, 8.5), clientIso(57, 45, 8.5), clientIso(8, 45, 8.5)])} 
-                      fill="#cbd5e1" stroke="#0f172a" strokeWidth="1" 
-                    />
-                    <polygon 
-                      points={ptsToPoly([clientIso(22, 50, 8.5), clientIso(43, 50, 8.5), clientIso(43, 62, 8.5), clientIso(22, 62, 8.5)])} 
-                      fill="#94a3b8" stroke="#0f172a" strokeWidth="1" 
-                    />
+                    {/* ─── NODE 2: 3D ISOMETRIC ROUTER ─── */}
+                    <motion.g 
+                      filter="url(#iso-blur)"
+                      animate={{ 
+                        scale: isRouterTarget ? 1.14 : isRouterActive ? 1.02 : 0.9,
+                        opacity: isRouterTarget ? 1 : isRouterActive ? 0.75 : 0.4 
+                      }}
+                      transition={{ duration: 0.4 }}
+                    >
+                      {/* Shadow */}
+                      <polygon points={ptsToPoly([routerIso(-10, -10), routerIso(65, -10), routerIso(65, 65), routerIso(-10, 65)])} fill="rgba(0,0,0,0.08)" />
+                      {/* Router Top Face */}
+                      <polygon points={ptsToPoly([routerIso(0, 0, 32), routerIso(55, 0, 32), routerIso(55, 55, 32), routerIso(0, 55, 32)])} fill="#f1f5f9" stroke="#0f172a" strokeWidth="2" />
+                      {/* Router Front Face */}
+                      <polygon points={ptsToPoly([routerIso(0, 55, 0), routerIso(55, 55, 0), routerIso(55, 55, 32), routerIso(0, 55, 32)])} fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" />
+                      {/* Router Side Face */}
+                      <polygon points={ptsToPoly([routerIso(55, 55, 0), routerIso(55, 0, 0), routerIso(55, 0, 32), routerIso(55, 55, 32)])} fill="#94a3b8" stroke="#0f172a" strokeWidth="2" />
+                      {/* Ethernet Port Circles */}
+                      <circle cx={routerIso(20, 55, 16)[0]} cy={routerIso(20, 55, 16)[1]} r="5" stroke="#0f172a" strokeWidth="2" fill="none" />
+                      <rect x={routerIso(35, 55, 20)[0]} y={routerIso(35, 55, 20)[1]} width="8" height="10" stroke="#0f172a" strokeWidth="1.8" fill="none" />
+                      {/* Antenna */}
+                      <line x1={routerIso(15, 15, 32)[0]} y1={routerIso(15, 15, 32)[1]} x2={routerIso(15, 15, 80)[0]} y2={routerIso(15, 15, 80)[1]} stroke="#0f172a" strokeWidth="3" strokeLinecap="round" />
+                      <circle cx={routerIso(15, 15, 80)[0]} cy={routerIso(15, 15, 80)[1]} r="3" fill="#2563eb" />
+                    </motion.g>
+                    {/* Router Labels */}
+                    <text x="480" y="325" textAnchor="middle" className="font-bold text-sm fill-[#0f172a] dark:fill-white">Router</text>
+                    <text x="480" y="343" textAnchor="middle" className="font-mono text-xs fill-[#2563eb] font-semibold">192.168.1.1</text>
 
-                    {/* Upright Tilted Screen */}
-                    <polygon 
-                      points={ptsToPoly([clientIso(0, 5, 8), clientIso(65, 5, 8), clientIso(65, 5, 68), clientIso(0, 5, 68)])} 
-                      fill="#f8fafc" stroke="#0f172a" strokeWidth="2.5" 
-                    />
-                    {/* Screen Inner Display Area */}
-                    <polygon 
-                      points={ptsToPoly([clientIso(5, 5.5, 13), clientIso(60, 5.5, 13), clientIso(60, 5.5, 63), clientIso(5, 5.5, 63)])} 
-                      fill="#ffffff" stroke="#0f172a" strokeWidth="1.5" 
-                    />
-                    {/* Simulated Code Lines on Screen */}
-                    <line x1={clientIso(12, 6, 48)[0]} y1={clientIso(12, 6, 48)[1]} x2={clientIso(36, 6, 48)[0]} y2={clientIso(36, 6, 48)[1]} stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" />
-                    <line x1={clientIso(12, 6, 38)[0]} y1={clientIso(12, 6, 38)[1]} x2={clientIso(48, 6, 38)[0]} y2={clientIso(48, 6, 38)[1]} stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
-                    <line x1={clientIso(12, 6, 28)[0]} y1={clientIso(12, 6, 28)[1]} x2={clientIso(42, 6, 28)[0]} y2={clientIso(42, 6, 28)[1]} stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+                    {/* ─── NODE 3: 3D ISOMETRIC DNS RESOLVER ─── */}
+                    <motion.g 
+                      filter="url(#iso-blur)"
+                      animate={{ 
+                        scale: isDnsTarget ? 1.16 : isDnsActive ? 1.02 : 0.9,
+                        opacity: isDnsTarget ? 1 : isDnsActive ? 0.8 : 0.35 
+                      }}
+                      transition={{ duration: 0.4 }}
+                    >
+                      <polygon points={ptsToPoly([createIsoProjector(720, 150)(0, 0, 45), createIsoProjector(720, 150)(40, 0, 45), createIsoProjector(720, 150)(40, 40, 45), createIsoProjector(720, 150)(0, 40, 45)])} fill="#dbeafe" stroke="#0f172a" strokeWidth="2" />
+                      <polygon points={ptsToPoly([createIsoProjector(720, 150)(0, 40, 0), createIsoProjector(720, 150)(40, 40, 0), createIsoProjector(720, 150)(40, 40, 45), createIsoProjector(720, 150)(0, 40, 45)])} fill="#93c5fd" stroke="#0f172a" strokeWidth="2" />
+                      <polygon points={ptsToPoly([createIsoProjector(720, 150)(40, 40, 0), createIsoProjector(720, 150)(40, 0, 0), createIsoProjector(720, 150)(40, 0, 45), createIsoProjector(720, 150)(40, 40, 45)])} fill="#60a5fa" stroke="#0f172a" strokeWidth="2" />
+                    </motion.g>
+                    <text x="740" y="215" textAnchor="middle" className="font-bold text-xs fill-[#0f172a] dark:fill-white">DNS Resolver</text>
+                    <text x="740" y="230" textAnchor="middle" className="font-mono text-[10px] fill-[#2563eb]">8.8.8.8</text>
+
+                    {/* ─── NODE 4: 3D ISOMETRIC WEB SERVER ─── */}
+                    <motion.g 
+                      filter="url(#iso-blur)"
+                      animate={{ 
+                        scale: isWebTarget ? 1.16 : isWebActive ? 1.02 : 0.9,
+                        opacity: isWebTarget ? 1 : isWebActive ? 0.8 : 0.35 
+                      }}
+                      transition={{ duration: 0.4 }}
+                    >
+                      <polygon points={ptsToPoly([webIso(0, 0, 60), webIso(45, 0, 60), webIso(45, 45, 60), webIso(0, 45, 60)])} fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" />
+                      <polygon points={ptsToPoly([webIso(0, 45, 0), webIso(45, 45, 0), webIso(45, 45, 60), webIso(0, 45, 60)])} fill="#cbd5e1" stroke="#0f172a" strokeWidth="2" />
+                      <polygon points={ptsToPoly([webIso(45, 45, 0), webIso(45, 0, 0), webIso(45, 0, 60), webIso(45, 45, 60)])} fill="#94a3b8" stroke="#0f172a" strokeWidth="2" />
+                      {/* Server rack horizontal drive slits */}
+                      <line x1={webIso(8, 45, 45)[0]} y1={webIso(8, 45, 45)[1]} x2={webIso(37, 45, 45)[0]} y2={webIso(37, 45, 45)[1]} stroke="#0f172a" strokeWidth="2" />
+                      <line x1={webIso(8, 45, 30)[0]} y1={webIso(8, 45, 30)[1]} x2={webIso(37, 45, 30)[0]} y2={webIso(37, 45, 30)[1]} stroke="#0f172a" strokeWidth="2" />
+                      <line x1={webIso(8, 45, 15)[0]} y1={webIso(8, 45, 15)[1]} x2={webIso(37, 45, 15)[0]} y2={webIso(37, 45, 15)[1]} stroke="#0f172a" strokeWidth="2" />
+                    </motion.g>
+                    <text x="820" y="380" textAnchor="middle" className="font-bold text-xs fill-[#0f172a] dark:fill-white">Web Server</text>
+                    <text x="820" y="396" textAnchor="middle" className="font-mono text-[10px] fill-[#2563eb]">203.0.113.10</text>
                   </motion.g>
-                  {/* Client Labels */}
-                  <text x="220" y="420" textAnchor="middle" className="font-bold text-sm fill-[#0f172a] dark:fill-white">Client</text>
-                  <text x="220" y="438" textAnchor="middle" className="font-mono text-xs fill-[#2563eb] font-semibold">192.168.1.10</text>
-
-                  {/* ─── NODE 2: 3D ISOMETRIC ROUTER ─── */}
-                  <motion.g 
-                    filter="url(#iso-blur)"
-                    animate={{ 
-                      scale: isRouterActive ? 1.02 : 0.95,
-                      opacity: isRouterActive ? 1 : 0.5 
-                    }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    {/* Shadow */}
-                    <polygon points={ptsToPoly([routerIso(-10, -10), routerIso(65, -10), routerIso(65, 65), routerIso(-10, 65)])} fill="rgba(0,0,0,0.08)" />
-                    {/* Router Top Face */}
-                    <polygon points={ptsToPoly([routerIso(0, 0, 32), routerIso(55, 0, 32), routerIso(55, 55, 32), routerIso(0, 55, 32)])} fill="#f1f5f9" stroke="#0f172a" strokeWidth="2" />
-                    {/* Router Front Face */}
-                    <polygon points={ptsToPoly([routerIso(0, 55, 0), routerIso(55, 55, 0), routerIso(55, 55, 32), routerIso(0, 55, 32)])} fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" />
-                    {/* Router Side Face */}
-                    <polygon points={ptsToPoly([routerIso(55, 55, 0), routerIso(55, 0, 0), routerIso(55, 0, 32), routerIso(55, 55, 32)])} fill="#94a3b8" stroke="#0f172a" strokeWidth="2" />
-                    {/* Ethernet Port Circles */}
-                    <circle cx={routerIso(20, 55, 16)[0]} cy={routerIso(20, 55, 16)[1]} r="5" stroke="#0f172a" strokeWidth="2" fill="none" />
-                    <rect x={routerIso(35, 55, 20)[0]} y={routerIso(35, 55, 20)[1]} width="8" height="10" stroke="#0f172a" strokeWidth="1.8" fill="none" />
-                    {/* Antenna */}
-                    <line x1={routerIso(15, 15, 32)[0]} y1={routerIso(15, 15, 32)[1]} x2={routerIso(15, 15, 80)[0]} y2={routerIso(15, 15, 80)[1]} stroke="#0f172a" strokeWidth="3" strokeLinecap="round" />
-                    <circle cx={routerIso(15, 15, 80)[0]} cy={routerIso(15, 15, 80)[1]} r="3" fill="#2563eb" />
-                  </motion.g>
-                  {/* Router Labels */}
-                  <text x="480" y="325" textAnchor="middle" className="font-bold text-sm fill-[#0f172a] dark:fill-white">Router</text>
-                  <text x="480" y="343" textAnchor="middle" className="font-mono text-xs fill-[#2563eb] font-semibold">192.168.1.1</text>
-
-                  {/* ─── NODE 3: 3D ISOMETRIC DNS RESOLVER ─── */}
-                  <motion.g 
-                    filter="url(#iso-blur)"
-                    animate={{ 
-                      scale: isDnsActive ? 1.05 : 0.95,
-                      opacity: isDnsActive ? 1 : 0.35 
-                    }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    <polygon points={ptsToPoly([createIsoProjector(720, 150)(0, 0, 45), createIsoProjector(720, 150)(40, 0, 45), createIsoProjector(720, 150)(40, 40, 45), createIsoProjector(720, 150)(0, 40, 45)])} fill="#dbeafe" stroke="#0f172a" strokeWidth="2" />
-                    <polygon points={ptsToPoly([createIsoProjector(720, 150)(0, 40, 0), createIsoProjector(720, 150)(40, 40, 0), createIsoProjector(720, 150)(40, 40, 45), createIsoProjector(720, 150)(0, 40, 45)])} fill="#93c5fd" stroke="#0f172a" strokeWidth="2" />
-                    <polygon points={ptsToPoly([createIsoProjector(720, 150)(40, 40, 0), createIsoProjector(720, 150)(40, 0, 0), createIsoProjector(720, 150)(40, 0, 45), createIsoProjector(720, 150)(40, 40, 45)])} fill="#60a5fa" stroke="#0f172a" strokeWidth="2" />
-                  </motion.g>
-                  <text x="740" y="215" textAnchor="middle" className="font-bold text-xs fill-[#0f172a] dark:fill-white">DNS Resolver</text>
-                  <text x="740" y="230" textAnchor="middle" className="font-mono text-[10px] fill-[#2563eb]">8.8.8.8</text>
-
-                  {/* ─── NODE 4: 3D ISOMETRIC WEB SERVER ─── */}
-                  <motion.g 
-                    filter="url(#iso-blur)"
-                    animate={{ 
-                      scale: isWebActive ? 1.05 : 0.95,
-                      opacity: isWebActive ? 1 : 0.35 
-                    }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    <polygon points={ptsToPoly([webIso(0, 0, 60), webIso(45, 0, 60), webIso(45, 45, 60), webIso(0, 45, 60)])} fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" />
-                    <polygon points={ptsToPoly([webIso(0, 45, 0), webIso(45, 45, 0), webIso(45, 45, 60), webIso(0, 45, 60)])} fill="#cbd5e1" stroke="#0f172a" strokeWidth="2" />
-                    <polygon points={ptsToPoly([webIso(45, 45, 0), webIso(45, 0, 0), webIso(45, 0, 60), webIso(45, 45, 60)])} fill="#94a3b8" stroke="#0f172a" strokeWidth="2" />
-                    {/* Server rack horizontal drive slits */}
-                    <line x1={webIso(8, 45, 45)[0]} y1={webIso(8, 45, 45)[1]} x2={webIso(37, 45, 45)[0]} y2={webIso(37, 45, 45)[1]} stroke="#0f172a" strokeWidth="2" />
-                    <line x1={webIso(8, 45, 30)[0]} y1={webIso(8, 45, 30)[1]} x2={webIso(37, 45, 30)[0]} y2={webIso(37, 45, 30)[1]} stroke="#0f172a" strokeWidth="2" />
-                    <line x1={webIso(8, 45, 15)[0]} y1={webIso(8, 45, 15)[1]} x2={webIso(37, 45, 15)[0]} y2={webIso(37, 45, 15)[1]} stroke="#0f172a" strokeWidth="2" />
-                  </motion.g>
-                  <text x="820" y="380" textAnchor="middle" className="font-bold text-xs fill-[#0f172a] dark:fill-white">Web Server</text>
-                  <text x="820" y="396" textAnchor="middle" className="font-mono text-[10px] fill-[#2563eb]">203.0.113.10</text>
                 </svg>
               </div>
             </div>
@@ -1170,9 +1324,9 @@ export default function ProtocolExplorer({ onSoundClick }) {
               onChange={(e) => setSpeed(e.target.value)}
               className="px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold cursor-pointer"
             >
-              <option value="0.5x">0.5x</option>
-              <option value="1x">1x v</option>
-              <option value="2x">2x v</option>
+              <option value="0.5x">0.5x (Slow)</option>
+              <option value="1x">1x (Normal)</option>
+              <option value="2x">2x (Fast)</option>
             </select>
 
             {/* Previous */}
