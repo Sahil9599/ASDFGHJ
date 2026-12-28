@@ -58,12 +58,36 @@ html {
 /* Nothing OS Card Surface & Hover */
 .nothing-card {
   position: relative;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background-color 0.25s ease;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .nothing-card:hover {
   transform: translateY(-3px);
   border-color: rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 0 14px 34px -14px rgba(215, 25, 33, 0.22);
+}
+
+/* Accessible Keyboard Focus Ring */
+:focus-visible {
+  outline: 2px solid #d71921;
+  outline-offset: 2px;
+}
+
+/* Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee,
+  .nothing-led,
+  .typewriter-cursor {
+    animation: none !important;
+  }
+  .nothing-card,
+  .tilt-card {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 /* 3D Tilt Card Effect (subtle hardware feel) */

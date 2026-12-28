@@ -723,12 +723,12 @@ export default function App() {
               </FadeIn>
 
               {/* CTA Action Buttons */}
-              <FadeIn delay={0.6}>
+              <FadeIn delay={0.35}>
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <button
                     onMouseEnter={playHoverSound}
                     onClick={() => scrollToSection('projects')}
-                    className="px-6 py-3.5 rounded-full font-mono text-xs uppercase tracking-widest bg-[#d71921] text-white font-bold hover:bg-[#ef232b] transition-all flex items-center gap-2 cursor-pointer"
+                    className="px-6 py-3.5 rounded-full font-mono text-xs uppercase tracking-widest bg-[#d71921] text-white font-bold hover:bg-[#ef232b] shadow-[0_0_24px_rgba(215,25,33,0.35)] hover:shadow-[0_0_30px_rgba(239,35,43,0.5)] transition-all flex items-center gap-2 cursor-pointer"
                   >
                     <span>Explore Verified Labs</span>
                     <ArrowUpRight size={15} />
@@ -743,26 +743,28 @@ export default function App() {
                     <span>Launch Subnet Tool</span>
                   </button>
 
-                  <button
-                    onMouseEnter={playHoverSound}
-                    onClick={() => scrollToSection('terminal')}
-                    className="px-5 py-3.5 rounded-full font-mono text-xs uppercase tracking-widest border border-dashed border-white/25 hover:border-white bg-[#121212] text-zinc-200 hover:text-white transition-all flex items-center gap-2 cursor-pointer"
-                  >
-                    <Terminal size={14} />
-                    <span>REPL</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onMouseEnter={playHoverSound}
+                      onClick={() => scrollToSection('terminal')}
+                      className="px-4 py-3 rounded-full font-mono text-xs uppercase tracking-widest border border-dashed border-white/25 hover:border-white bg-[#121212] text-zinc-200 hover:text-white transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <Terminal size={14} />
+                      <span>REPL</span>
+                    </button>
 
-                  <button
-                    onMouseEnter={playHoverSound}
-                    onClick={() => {
-                      playClickSound();
-                      setDossierOpen(true);
-                    }}
-                    className="px-5 py-3.5 rounded-full font-mono text-xs uppercase tracking-widest border border-dashed border-white/25 hover:border-[#d71921] bg-[#121212] text-zinc-200 hover:text-white transition-all flex items-center gap-2 cursor-pointer"
-                  >
-                    <FileText size={14} className="text-[#d71921]" />
-                    <span>CV / Dossier</span>
-                  </button>
+                    <button
+                      onMouseEnter={playHoverSound}
+                      onClick={() => {
+                        playClickSound();
+                        setDossierOpen(true);
+                      }}
+                      className="px-4 py-3 rounded-full font-mono text-xs uppercase tracking-widest border border-dashed border-white/25 hover:border-[#d71921] bg-[#121212] text-zinc-200 hover:text-white transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <FileText size={14} className="text-[#d71921]" />
+                      <span>CV / Dossier</span>
+                    </button>
+                  </div>
                 </div>
               </FadeIn>
 
@@ -774,28 +776,28 @@ export default function App() {
                       <AnimatedCounter value="0.0" suffix="%" />
                       <ShieldCheck size={16} className="text-[#d71921]" />
                     </div>
-                    <div className="text-[11px] font-mono text-zinc-500 uppercase">Packet Loss</div>
+                    <div className="text-[11px] font-mono text-zinc-400 uppercase">Packet Loss</div>
                   </div>
 
                   <div className="space-y-1">
                     <div className="text-2xl sm:text-3xl font-dot text-white">
                       CCNA
                     </div>
-                    <div className="text-[11px] font-mono text-zinc-500 uppercase">Cisco Certified</div>
+                    <div className="text-[11px] font-mono text-zinc-400 uppercase">Cisco Certified</div>
                   </div>
 
                   <div className="space-y-1">
                     <div className="text-2xl sm:text-3xl font-dot text-white">
                       RHEL 9
                     </div>
-                    <div className="text-[11px] font-mono text-zinc-500 uppercase">Kernel Defense</div>
+                    <div className="text-[11px] font-mono text-zinc-400 uppercase">Kernel Defense</div>
                   </div>
 
                   <div className="space-y-1">
                     <div className="text-2xl sm:text-3xl font-dot text-[#ff4d54]">
                       <AnimatedCounter value="3.05" suffix="ms" />
                     </div>
-                    <div className="text-[11px] font-mono text-zinc-500 uppercase">Round-Trip PTT</div>
+                    <div className="text-[11px] font-mono text-zinc-400 uppercase">Round-Trip PTT</div>
                   </div>
                 </div>
               </FadeIn>
