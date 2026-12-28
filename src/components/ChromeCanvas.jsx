@@ -249,7 +249,7 @@ export default function ChromeCanvas({ className = '', currentShape = 'knot', on
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
       
       {/* 3D Model Switcher Bar */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 p-1 rounded-full border border-white/15 bg-black/70 backdrop-blur-md">
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 p-1 rounded-full border border-white/20 bg-black/85 backdrop-blur-md w-max max-w-[calc(100%-1.5rem)] overflow-x-auto no-scrollbar">
         {shapes.map((s) => (
           <button
             key={s.id}
@@ -257,10 +257,10 @@ export default function ChromeCanvas({ className = '', currentShape = 'knot', on
               setInternalShape(s.id);
               if (onShapeChange) onShapeChange(s.id);
             }}
-            className={`px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               internalShape === s.id
                 ? 'bg-white text-black font-bold shadow-md'
-                : 'text-zinc-400 hover:text-white'
+                : 'text-zinc-300 hover:text-white hover:bg-white/10'
             }`}
           >
             {s.label}

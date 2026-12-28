@@ -1008,35 +1008,35 @@ export default function NetworkTopology({ onSoundClick }) {
             }}
           />
 
-          {/* SVG Connecting Links */}
-          <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
-            {currentTopology.links.map((link, idx) => (
-              <line
-                key={`link-${idx}`}
-                x1={`${link.x1}%`}
-                y1={`${link.y1}%`}
-                x2={`${link.x2}%`}
-                y2={`${link.y2}%`}
-                stroke={link.isBackbone ? '#d71921' : 'rgba(255, 255, 255, 0.28)'}
-                strokeDasharray={link.isBackbone ? 'none' : '4 4'}
-                strokeWidth={link.isBackbone ? '4' : '2'}
-              />
-            ))}
-
-            {/* Simulated Animated Pulse on Wire */}
-            {simulationState !== 'idle' && (
-              <circle
-                r="6"
-                fill={simulationState === 'alert' ? '#d71921' : '#ffffff'}
-                className="filter drop-shadow-[0_0_10px_rgba(255,255,255,0.8)]"
-                cx={`${simStep === 0 ? 25 : simStep === 50 ? 50 : 75}%`}
-                cy={`${simStep === 0 ? 50 : simStep === 50 ? 50 : 50}%`}
-              />
-            )}
-          </svg>
-
-          {/* Interactive Topology Nodes */}
+          {/* Interactive Topology Nodes & Connecting Links */}
           <div className="relative w-full h-[370px]" style={{ zIndex: 2 }}>
+            {/* SVG Connecting Links aligned 1:1 with node coordinate space */}
+            <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
+              {currentTopology.links.map((link, idx) => (
+                <line
+                  key={`link-${idx}`}
+                  x1={`${link.x1}%`}
+                  y1={`${link.y1}%`}
+                  x2={`${link.x2}%`}
+                  y2={`${link.y2}%`}
+                  stroke={link.isBackbone ? '#d71921' : 'rgba(255, 255, 255, 0.28)'}
+                  strokeDasharray={link.isBackbone ? 'none' : '4 4'}
+                  strokeWidth={link.isBackbone ? '4' : '2'}
+                />
+              ))}
+
+              {/* Simulated Animated Pulse on Wire */}
+              {simulationState !== 'idle' && (
+                <circle
+                  r="6"
+                  fill={simulationState === 'alert' ? '#d71921' : '#ffffff'}
+                  className="filter drop-shadow-[0_0_10px_rgba(255,255,255,0.8)]"
+                  cx={`${simStep === 0 ? 25 : simStep === 50 ? 50 : 75}%`}
+                  cy={`${simStep === 0 ? 50 : simStep === 50 ? 50 : 50}%`}
+                />
+              )}
+            </svg>
+
             {currentTopology.nodes.map((node) => {
               const isSelected = selectedNode?.id === node.id;
               return (
@@ -1050,8 +1050,9 @@ export default function NetworkTopology({ onSoundClick }) {
                     left: `${node.x}%`,
                     top: `${node.y}%`,
                     transform: 'translate(-50%, -50%)',
+                    zIndex: 2,
                   }}
-                  className={`absolute p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col items-center gap-1 min-w-[105px] text-center ${
+                  className={`absolute p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col items-center gap-1 min-w-[112px] max-w-[144px] text-center ${
                     isSelected
                       ? 'border-[#d71921] bg-[#1a1112] shadow-[0_0_20px_rgba(215,25,33,0.35)] scale-105'
                       : 'border-white/15 bg-[#121212]/92 hover:border-white/40 hover:bg-[#1a1a1a]'
@@ -1067,10 +1068,10 @@ export default function NetworkTopology({ onSoundClick }) {
                     {node.type === 'honeypot' && <Lock size={13} className="text-amber-400" />}
                     <span className="w-1.5 h-1.5 rounded-full bg-[#d71921] nothing-led" />
                   </div>
-                  <span className="font-mono text-[10px] font-bold text-white tracking-wide truncate max-w-[95px]">
+                  <span className="font-mono text-[10px] font-bold text-white tracking-wide leading-tight max-w-[130px]">
                     {node.name}
                   </span>
-                  <span className="font-mono text-[8px] text-zinc-400 bg-black/40 px-1 py-0.2 rounded border border-white/5 truncate max-w-[95px]">
+                  <span className="font-mono text-[8px] text-zinc-400 bg-black/40 px-1.5 py-0.5 rounded border border-white/5 truncate max-w-[126px]">
                     {node.ip.split(' ')[0]}
                   </span>
                 </button>

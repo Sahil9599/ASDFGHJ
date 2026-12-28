@@ -61,13 +61,13 @@ const WhatsAppIcon = ({ size = 18 }) => (
 
 const FadeIn = ({ children, delay = 0, direction = 'up', className = '', once = true }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once, margin: '-80px' });
+  const isInView = useInView(ref, { once, margin: '-10px' });
   
   const directionMap = {
-    up: { y: 36, x: 0 },
-    down: { y: -36, x: 0 },
-    left: { y: 0, x: -36 },
-    right: { y: 0, x: 36 },
+    up: { y: 18, x: 0 },
+    down: { y: -18, x: 0 },
+    left: { y: 0, x: -18 },
+    right: { y: 0, x: 18 },
   };
   
   const offset = directionMap[direction] || directionMap.up;
@@ -77,7 +77,7 @@ const FadeIn = ({ children, delay = 0, direction = 'up', className = '', once = 
       ref={ref}
       initial={{ opacity: 0, x: offset.x, y: offset.y }}
       animate={isInView ? { opacity: 1, x: 0, y: 0 } : { opacity: 0, x: offset.x, y: offset.y }}
-      transition={{ duration: 0.6, delay, ease: [0.25, 0.46, 0.45, 0.94] }}
+      transition={{ duration: 0.35, delay, ease: [0.25, 0.46, 0.45, 0.94] }}
       className={className}
     >
       {children}
@@ -87,9 +87,9 @@ const FadeIn = ({ children, delay = 0, direction = 'up', className = '', once = 
 
 // ─── Staggered Children Wrapper ─────────────────────────────────────────────
 
-const StaggerContainer = ({ children, className = '', staggerDelay = 0.09 }) => {
+const StaggerContainer = ({ children, className = '', staggerDelay = 0.06 }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-60px' });
+  const isInView = useInView(ref, { once: true, margin: '-10px' });
 
   return (
     <motion.div
@@ -471,7 +471,7 @@ export default function App() {
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#0a0a0a] text-[#e5e5e5] font-sans selection:bg-[#d71921] selection:text-white">
+    <div className="relative min-h-screen bg-[#0a0a0a] text-[#e5e5e5] font-sans selection:bg-[#d71921] selection:text-white overflow-x-clip">
       
       {/* Preloader Overlay */}
       <AnimatePresence>
@@ -501,36 +501,36 @@ export default function App() {
           className="absolute top-0 left-0 right-0 h-[2px] bg-[#d71921] z-50"
         />
 
-        <div className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-3">
           
           {/* Logo Monogram */}
           <a 
             href="#" 
             onMouseEnter={playHoverSound}
             onClick={playClickSound}
-            className="flex items-center gap-3 group"
+            className="flex items-center gap-2.5 group shrink-0 whitespace-nowrap"
           >
-            <div className="w-9 h-9 rounded-full border border-dashed border-white/25 bg-[#141414] group-hover:border-[#d71921] flex items-center justify-center transition-all">
+            <div className="w-9 h-9 rounded-full border border-dashed border-white/25 bg-[#141414] group-hover:border-[#d71921] flex items-center justify-center transition-all shrink-0">
               <span className="w-2.5 h-2.5 rounded-full bg-[#d71921] nothing-led" />
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col leading-none">
               <span className="font-dot text-base tracking-wider uppercase text-white group-hover:text-[#ff4d54] transition-colors">
                 SAHIL
               </span>
-              <span className="text-[9px] font-mono tracking-widest text-zinc-500">
+              <span className="text-[9px] font-mono tracking-widest text-zinc-500 mt-0.5">
                 SEC // ARCH (01)
               </span>
             </div>
           </a>
 
           {/* Desktop Navigation Links */}
-          <div className="hidden lg:flex items-center gap-6 text-[11px] font-mono uppercase tracking-widest text-zinc-400">
+          <div className="hidden xl:flex items-center gap-4 text-[11px] font-mono uppercase tracking-wider text-zinc-400">
             {navLinks.map((link) => (
               <button
                 key={link.id}
                 onMouseEnter={playHoverSound}
                 onClick={() => scrollToSection(link.id)}
-                className="nav-link-underline hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
+                className="nav-link-underline hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <span>{link.label}</span>
                 {link.badge && (
@@ -543,7 +543,7 @@ export default function App() {
           </div>
 
           {/* Controls: Command Bus & Sound SFX & Glyph Grid & CTA & Mobile Menu */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             
             {/* Quick Command Bus Pill (Cmd+K) */}
             <button
@@ -552,9 +552,9 @@ export default function App() {
                 setCmdPaletteOpen(true);
               }}
               title="Open Command Bus (Ctrl + K)"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border border-dashed border-white/20 bg-white/5 hover:border-[#d71921] hover:bg-white/10 text-xs font-mono transition-all cursor-pointer text-zinc-300 hover:text-white"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border border-dashed border-white/20 bg-white/5 hover:border-[#d71921] hover:bg-white/10 text-xs font-mono transition-all cursor-pointer text-zinc-300 hover:text-white whitespace-nowrap shrink-0"
             >
-              <Terminal size={12} className="text-[#d71921]" />
+              <Terminal size={12} className="text-[#d71921] shrink-0" />
               <span className="hidden sm:inline">BUS</span>
               <span className="text-[10px] px-1 py-0.2 rounded border border-white/10 bg-black/40 text-zinc-400">⌘K</span>
             </button>
@@ -563,13 +563,13 @@ export default function App() {
             <button
               onClick={toggleSound}
               title={soundEnabled ? 'Disable SFX Click Audio' : 'Enable SFX Audio'}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-mono transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-mono transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 soundEnabled 
                   ? 'border-[#d71921]/60 bg-[#d71921]/15 text-white' 
                   : 'border-white/15 bg-white/5 text-zinc-400 hover:text-white'
               }`}
             >
-              {soundEnabled ? <Volume2 size={13} className="text-[#d71921]" /> : <VolumeX size={13} />}
+              {soundEnabled ? <Volume2 size={13} className="text-[#d71921] shrink-0" /> : <VolumeX size={13} className="shrink-0" />}
               <span className="hidden sm:inline">{soundEnabled ? 'SFX: ON' : 'SFX: OFF'}</span>
             </button>
 
@@ -580,9 +580,9 @@ export default function App() {
                 setGlyphEnabled(!glyphEnabled);
               }}
               title={glyphEnabled ? 'Turn off Glyph Dot Grid' : 'Turn on Glyph Dot Grid'}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed border-white/20 bg-white/5 hover:border-white/40 text-xs font-mono transition-all cursor-pointer text-zinc-300 hover:text-white"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed border-white/20 bg-white/5 hover:border-white/40 text-xs font-mono transition-all cursor-pointer text-zinc-300 hover:text-white whitespace-nowrap shrink-0"
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${glyphEnabled ? 'bg-[#d71921] nothing-led' : 'bg-zinc-600'}`} />
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${glyphEnabled ? 'bg-[#d71921] nothing-led' : 'bg-zinc-600'}`} />
               <span className="hidden sm:inline">{glyphEnabled ? 'GLYPH: ON' : 'GLYPH: OFF'}</span>
             </button>
 
@@ -590,7 +590,7 @@ export default function App() {
             <button
               onMouseEnter={playHoverSound}
               onClick={() => scrollToSection('contact')}
-              className="hidden sm:block px-4 sm:px-5 py-2 rounded-full font-mono text-xs uppercase tracking-wider bg-white text-black font-bold hover:bg-[#d71921] hover:text-white transition-all cursor-pointer"
+              className="hidden sm:block px-4 py-2 rounded-full font-mono text-xs uppercase tracking-wider bg-white text-black font-bold hover:bg-[#d71921] hover:text-white transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
               Connect
             </button>
@@ -601,7 +601,7 @@ export default function App() {
                 playClickSound();
                 setMobileMenuOpen(!mobileMenuOpen);
               }}
-              className="lg:hidden flex items-center justify-center w-10 h-10 rounded-full border border-dashed border-white/20 bg-white/5 text-white cursor-pointer hover:border-[#d71921]"
+              className="xl:hidden flex items-center justify-center w-10 h-10 rounded-full border border-dashed border-white/20 bg-white/5 text-white cursor-pointer hover:border-[#d71921] shrink-0"
             >
               {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -705,11 +705,11 @@ export default function App() {
               </FadeIn>
 
               {/* Main Headline with Typewriter */}
-              <FadeIn delay={0.2}>
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-syne font-black tracking-tight uppercase leading-[0.95] text-white">
+              <FadeIn delay={0.15}>
+                <h1 className="text-[1.65rem] sm:text-5xl lg:text-[3.25rem] xl:text-[3.75rem] font-syne font-black tracking-tight uppercase leading-[1.02] text-white max-w-full">
                   <Typewriter text="DEFENDING NETWORKS." speed={50} />
                   <br />
-                  <span className="chrome-text">
+                  <span className="chrome-text max-w-full">
                     <Typewriter text="HARDENING SYSTEMS." speed={50} />
                   </span>
                 </h1>
@@ -831,8 +831,8 @@ export default function App() {
                 </div>
 
                 {/* Subtle User Hint */}
-                <div className="absolute bottom-14 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-center">
-                  <span className="px-3 py-0.5 rounded-full bg-black/75 border border-white/15 text-[9px] font-mono text-zinc-400 uppercase tracking-widest">
+                <div className="absolute bottom-[4.25rem] left-1/2 -translate-x-1/2 z-10 pointer-events-none text-center">
+                  <span className="px-3 py-1 rounded-full bg-black/85 border border-white/15 text-[9px] font-mono text-zinc-300 uppercase tracking-widest whitespace-nowrap">
                     Drag to Rotate Hardware Core
                   </span>
                 </div>
@@ -1065,7 +1065,7 @@ export default function App() {
               </div>
 
               {/* Filter Tabs */}
-              <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full border border-dashed border-white/20 bg-[#111111]">
+              <div className="inline-flex flex-wrap sm:flex-nowrap shrink-0 max-w-full items-center gap-1 p-1.5 rounded-2xl sm:rounded-full border border-dashed border-white/20 bg-[#111111]">
                 {[
                   { id: 'all', label: `ALL (${projects.length})` },
                   { id: 'ccna', label: 'CCNA (2)' },
@@ -1078,7 +1078,7 @@ export default function App() {
                       playClickSound();
                       setActiveTab(tab.id);
                     }}
-                    className={`px-3.5 py-1.5 text-xs font-mono uppercase tracking-wider rounded-full transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 text-xs font-mono uppercase tracking-wider rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                       activeTab === tab.id
                         ? 'bg-[#d71921] text-white font-bold'
                         : 'text-zinc-400 hover:text-white'
@@ -1114,6 +1114,7 @@ export default function App() {
                         loading="lazy"
                         className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105" 
                       />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-black/15 to-black/35 pointer-events-none" />
                       <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <span className="px-4 py-2 rounded-full bg-white text-black font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-2xl">
                           <ZoomIn size={14} />
@@ -1459,17 +1460,6 @@ export default function App() {
                 >
                   <GithubIcon size={16} />
                   <span>GitHub Repository</span>
-                </a>
-
-                <a
-                  href="https://wa.me/917042131215"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={playClickSound}
-                  className="px-4 py-2 rounded-full border border-dashed border-[#d71921]/50 bg-[#d71921]/10 hover:bg-[#d71921]/20 flex items-center gap-2 text-xs font-mono text-white transition-all cursor-pointer"
-                >
-                  <WhatsAppIcon size={16} className="text-[#d71921]" />
-                  <span>Chat on WhatsApp</span>
                 </a>
 
                 <button
